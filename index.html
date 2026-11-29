@@ -2627,7 +2627,7 @@
   }
 
   const ETF_META_DB = {
-    '00406A':{ name: '00406A 主動中信台灣收益', par: 10.00, inc: 0.15, cap: -3.53, mkt: 6.62, div: 0.54, aum: 85.0, freq: '月配', months: '1～12月 (每月)' },
+    '00406A':{ name: '00406A 主動中信台灣收益', par: 10.00, inc: 0.25, cap: -3.63, mkt: 6.62, div: 0.542, aum: 1735.0, freq: '月配', months: '1～12月 (每月)' },
     '00980A':{ name: '00980A 主動野村臺灣優選', par: 10.00, inc: 0.20, cap: 1.80, mkt: 12.00, div: 0.60, aum: 120.0, freq: '季配', months: '2、5、8、11月' },
     '00981A':{ name: '00981A 主動統一台股增長', par: 10.00, inc: 0.20, cap: 2.30, mkt: 12.50, div: 0.50, aum: 150.0, freq: '半年配', months: '3、9月' },
     '00982A':{ name: '00982A 主動群益台灣強棒', par: 10.00, inc: 0.25, cap: 1.75, mkt: 12.00, div: 0.72, aum: 180.0, freq: '季配', months: '2、5、8、11月' },
@@ -3224,7 +3224,8 @@
                 if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
               }
             }
-            const resolvedAum = (it.aum && it.aum > 0 && !(code && it.aum === 480.0)) ? it.aum : inferDefaultAum(enrichedName);
+            const isStaleAum = (code && it.aum === 480.0) || (code === '00406A' && it.aum === 85.0);
+            const resolvedAum = (it.aum && it.aum > 0 && !isStaleAum) ? it.aum : inferDefaultAum(enrichedName);
             const defSched = inferDefaultSchedule(enrichedName, it.div);
             return {
               ...it,
