@@ -847,6 +847,11 @@
       </div>
       <p class="card-desc">輸入代號（如 00918）按查詢，自動抓市價、淨值、近一年配息與發行面額。</p>
       <datalist id="fundPresetList">
+        <option value="00406A 主動中信台灣收益">
+        <option value="00984A 主動安聯台灣高息">
+        <option value="00980A 主動野村臺灣優選">
+        <option value="00981A 主動統一台股增長">
+        <option value="00982A 主動群益台灣強棒">
         <option value="00917 中信特選金融">
         <option value="00918 大華優利高填息30">
         <option value="00919 群益台灣精選高息">
@@ -2622,6 +2627,12 @@
   }
 
   const ETF_META_DB = {
+    '00406A':{ name: '00406A 主動中信台灣收益', par: 10.00, inc: 0.15, cap: -3.53, mkt: 6.62, div: 0.54, aum: 85.0, freq: '月配', months: '1～12月 (每月)' },
+    '00980A':{ name: '00980A 主動野村臺灣優選', par: 10.00, inc: 0.20, cap: 1.80, mkt: 12.00, div: 0.60, aum: 120.0, freq: '季配', months: '2、5、8、11月' },
+    '00981A':{ name: '00981A 主動統一台股增長', par: 10.00, inc: 0.20, cap: 2.30, mkt: 12.50, div: 0.50, aum: 150.0, freq: '半年配', months: '3、9月' },
+    '00982A':{ name: '00982A 主動群益台灣強棒', par: 10.00, inc: 0.25, cap: 1.75, mkt: 12.00, div: 0.72, aum: 180.0, freq: '季配', months: '2、5、8、11月' },
+    '00984A':{ name: '00984A 主動安聯台灣高息', par: 10.00, inc: 0.30, cap: 1.56, mkt: 11.86, div: 1.32, aum: 165.0, freq: '季配', months: '1、4、7、10月' },
+    '00985A':{ name: '00985A 主動野村台灣50', par: 10.00, inc: 0.15, cap: 1.35, mkt: 11.50, div: 0.45, aum: 95.0, freq: '半年配', months: '1、7月' },
     '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50, aum: 125.0, freq: '年配', months: '11月' },
     '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05, aum: 620.0, freq: '季配', months: '3、6、9、12月' },
     '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16, aum: 2850.0, freq: '季配', months: '3、6、9、12月' },
@@ -2644,7 +2655,7 @@
     '00932': { name: '00932 兆豐永續高息等權', par: 15.00, inc: 0.48, cap: 1.52, mkt: 17.00, div: 1.12, aum: 65.0, freq: '季配', months: '1、4、7、10月' },
     '00907': { name: '00907 永豐優息存股', par: 15.00, inc: 0.55, cap: 0.65, mkt: 16.20, div: 0.92, aum: 78.0, freq: '雙月配', months: '2、4、6、8、10、12月' },
     '00888': { name: '00888 永豐台灣ESG', par: 15.00, inc: 0.40, cap: 0.60, mkt: 16.00, div: 0.80, aum: 110.0, freq: '季配', months: '1、4、7、10月' },
-    '0050':  { name: '0050 元大台灣50', par: 36.98, inc: 2.10, cap: 53.77, mkt: 92.85, div: 2.50, aum: 4350.0, freq: '半年配', months: '1、7月' },
+    '0050':  { name: '0050 元大台灣50', par: 9.25, inc: 0.55, cap: 83.05, mkt: 92.85, div: 2.50, aum: 4350.0, freq: '半年配', months: '1、7月' },
     '006208':{ name: '006208 富邦台50', par: 30.00, inc: 2.40, cap: 81.60, mkt: 114.00, div: 2.80, aum: 1720.0, freq: '半年配', months: '7、11月' },
     '00922': { name: '00922 國泰台灣領袖50', par: 15.00, inc: 0.60, cap: 6.40, mkt: 22.00, div: 1.10, aum: 215.0, freq: '半年配', months: '3、10月' },
     '00923': { name: '00923 群益台ESG低碳50', par: 15.00, inc: 0.55, cap: 6.45, mkt: 22.00, div: 1.15, aum: 240.0, freq: '半年配', months: '2、8月' },
@@ -2671,12 +2682,31 @@
     '富蘭克林':{ name: '富蘭克林坦伯頓科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 42.80, mkt: 53.00, div: 0, aum: 3100.0, freq: '不配息', months: '無 (累積型)' }
   };
 
+  function inferDefaultPar(codeStr, refPrice) {
+    const c = String(codeStr || '').trim().toUpperCase();
+    if (ETF_META_DB[c] && ETF_META_DB[c].par) return ETF_META_DB[c].par;
+    // 1. 台灣主動式 ETF（尾碼為 A，如 00406A、00984A）發行面額均為 10 元
+    if (/^00\d{3,4}A$/.test(c)) return 10.00;
+    // 2. 近年 6 碼 0098xx 或 0096x/0097x/0099x 新制 ETF（除 00965 為 15 元外）多為 10 元面額
+    if (/^0098\d{2}$/.test(c)) return 10.00;
+    if (/^009[679]\d$/.test(c) && c !== '00965') return 10.00;
+    // 3. 債券 ETF（尾碼為 B）依價格帶區分 40 元或 15 元面額
+    if (/^00\d{3,4}B$/.test(c)) {
+      if (refPrice && refPrice > 0 && refPrice < 22) return 15.00;
+      return 40.00;
+    }
+    // 4. 未收錄但市價明顯低於 13.5 元之新發行 ETF，推斷為 10 元面額
+    if (refPrice && refPrice > 0 && refPrice < 13.5) return 10.00;
+    return 15.00;
+  }
+
   function inferDefaultAum(tickerStr) {
     const raw = String(tickerStr || '').trim();
     const mCode = raw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
     if (mCode) {
       const c = mCode[1].toUpperCase();
       if (ETF_META_DB[c] && ETF_META_DB[c].aum) return ETF_META_DB[c].aum;
+      return 0; // 避免 00984A 主動安聯誤匹配到共同基金安聯規模
     }
     for (const k of Object.keys(MUTUAL_FUND_DB)) {
       if (raw.includes(k) && MUTUAL_FUND_DB[k].aum) return MUTUAL_FUND_DB[k].aum;
@@ -2692,6 +2722,8 @@
       if (ETF_META_DB[c]) {
         return { freq: ETF_META_DB[c].freq, months: ETF_META_DB[c].months };
       }
+      if (!divAmt || divAmt <= 0) return { freq: '不配息', months: '無 (累積型)' };
+      return { freq: '季配', months: '依公告月份' };
     }
     for (const k of Object.keys(MUTUAL_FUND_DB)) {
       if (raw.includes(k)) {
@@ -2923,10 +2955,10 @@
 
     const code = codeMatch[1].toUpperCase();
     const meta = ETF_META_DB[code];
-    let par = meta ? meta.par : 15.00;
-    let inc = meta ? meta.inc : 0.50;
+    let par = meta ? meta.par : inferDefaultPar(code, 0);
+    let inc = meta ? meta.inc : (par <= 10 ? 0.25 : 0.50);
     let cap = meta ? meta.cap : 0.00;
-    let mkt = meta ? meta.mkt : 15.50;
+    let mkt = meta ? meta.mkt : (par + inc);
     let div = meta ? meta.div : 1.00;
     let aum = meta ? (meta.aum || 0) : 0;
     let freq = meta ? meta.freq : '季配';
@@ -2990,6 +3022,13 @@
       }
     }
 
+    if (!meta && gotLivePrice) {
+      const refinedPar = inferDefaultPar(code, mkt);
+      if (refinedPar !== par) {
+        par = refinedPar;
+        if (par <= 10 && inc === 0.50) inc = 0.25;
+      }
+    }
     if (!gotLiveNav && gotLivePrice) {
       cap = +(mkt - par - inc).toFixed(2);
     }
@@ -3172,11 +3211,27 @@
         if (Array.isArray(arr) && arr.length > 0) {
           return arr.map(it => {
             const enrichedName = enrichTickerLabel(it.ticker);
-            const resolvedAum = (it.aum && it.aum > 0) ? it.aum : inferDefaultAum(enrichedName);
+            const mCode = enrichedName.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+            const code = mCode ? mCode[1].toUpperCase() : '';
+            let fixedPar = it.par;
+            let fixedInc = it.inc;
+            let fixedCap = it.cap;
+            if (code) {
+              const expectedPar = inferDefaultPar(code, it.mkt);
+              if (fixedPar === 15.00 && expectedPar !== 15.00) {
+                fixedPar = expectedPar;
+                if (fixedPar <= 10 && fixedInc === 0.50) fixedInc = 0.25;
+                if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
+              }
+            }
+            const resolvedAum = (it.aum && it.aum > 0 && !(code && it.aum === 480.0)) ? it.aum : inferDefaultAum(enrichedName);
             const defSched = inferDefaultSchedule(enrichedName, it.div);
             return {
               ...it,
               ticker: enrichedName,
+              par: fixedPar,
+              inc: fixedInc,
+              cap: fixedCap,
               aum: resolvedAum,
               freq: it.freq || defSched.freq,
               months: it.months || defSched.months
