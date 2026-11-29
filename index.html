@@ -1001,7 +1001,7 @@
     <div class="card">
       <div class="card-head">
         <h2>多檔基金 / ETF 淨值結構比較表</h2>
-        <button class="btn btn-sm" onclick="clearNavRecords()">清空</button>
+        <div style="display:flex; gap:6px;"><button class="btn btn-primary btn-sm" id="btnRefreshAllNav" onclick="refreshAllNavRecords()">🔄 更新全表</button><button class="btn btn-sm" onclick="clearNavRecords()">清空</button></div>
       </div>
       <div id="navAvgBenchmarkBanner" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:8px 10px; font-size:12px; color:#1e40af; margin-bottom:10px; line-height:1.45;"></div>
       <div id="navCompareContainer"></div>
@@ -1069,7 +1069,7 @@
     if (id === 'tab_irr') updateTabIRR();
     if (id === 'tab_dca') updateTabDCA();
     if (id === 'tab_scanner' && !scannerHasRunOnce) runWatchlistScan();
-    if (id === 'tab_nav') updateTabNAV();
+    if (id === 'tab_nav') { updateTabNAV(); if (!navTableRefreshedOnce) refreshAllNavRecords(); }
   }
 
   function getPastDateStr(daysAgo) {
@@ -3259,6 +3259,106 @@
             '</div>';
         }).join('');
       }
+    }
+  }
+
+  let navTableRefreshedOnce = false;
+
+  async function refreshAllNavRecords() {
+    const btn = document.getElementById('btnRefreshAllNav');
+    const banner = document.getElementById('navAvgBenchmarkBanner');
+    const list = getNavRecords();
+    if (list.length === 0) return;
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在更新全表...';
+    }
+    if (banner) {
+      banner.style.display = 'block';
+      banner.innerHTML = '⏳ <strong>正在連線更新比較表中全部 ' + list.length + ' 檔標的之最新市價、官方淨值與近一年配息...</strong>';
+    }
+
+    const curTickerRaw = document.getElementById('navTicker').value.trim();
+    const curCodeMatch = curTickerRaw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
+
+    for (let idx = 0; idx < list.length; idx++) {
+      const item = list[idx];
+      const mCode = item.ticker.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+      if (!mCode) continue;
+
+      const code = mCode[1].toUpperCase();
+      const meta = ETF_META_DB[code];
+      if (meta && item.par === 15.00 && meta.par !== 15.00) {
+        item.par = meta.par;
+      }
+
+      const [nameRes, histRes, etfRt, annDiv] = await Promise.allSettled([
+        fetchTaiwanSecurityName(code),
+        fetchSingleStockHistory(code),
+        fetchTwseEtfRealtime(code),
+        fetchFinMindAnnualDividend(code)
+      ]);
+
+      let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+      if (etfRt.status === 'fulfilled' && etfRt.value && etfRt.value.name) {
+        resolvedCn = etfRt.value.name;
+      }
+      if (resolvedCn) {
+        item.ticker = code + ' ' + resolvedCn;
+      }
+
+      let gotLivePrice = false;
+      let gotLiveNav = false;
+
+      if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
+        item.mkt = histRes.value.bars[histRes.value.bars.length - 1].close;
+        gotLivePrice = true;
+      }
+
+      if (etfRt.status === 'fulfilled' && etfRt.value) {
+        if (etfRt.value.mkt) {
+          item.mkt = etfRt.value.mkt;
+          gotLivePrice = true;
+        }
+        if (etfRt.value.nav) {
+          item.cap = +(etfRt.value.nav - item.par - item.inc).toFixed(2);
+          gotLiveNav = true;
+        }
+        if (etfRt.value.aum) {
+          item.aum = etfRt.value.aum;
+        }
+      }
+
+      if (!gotLiveNav && gotLivePrice) {
+        item.cap = +(item.mkt - item.par - item.inc).toFixed(2);
+      }
+
+      if (annDiv.status === 'fulfilled' && annDiv.value) {
+        item.div = annDiv.value;
+      }
+
+      if (curCode && curCode === code) {
+        document.getElementById('navTicker').value = item.ticker;
+        document.getElementById('navPar').value = item.par.toFixed(2);
+        document.getElementById('navIncomeEq').value = item.inc.toFixed(2);
+        document.getElementById('navCapEq').value = item.cap.toFixed(2);
+        document.getElementById('navMarketPrice').value = item.mkt.toFixed(2);
+        document.getElementById('navEstDiv').value = item.div.toFixed(2);
+        if (document.getElementById('navAum') && item.aum) {
+          document.getElementById('navAum').value = item.aum.toFixed(1);
+        }
+      }
+    }
+
+    navStoreSet('wealth_nav_records', JSON.stringify(list));
+    navTableRefreshedOnce = true;
+    updateTabNAV();
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = btn.classList.contains('btn-sm') ? '🔄 更新全表' : '🔄 一鍵更新全表最新數據';
     }
   }
 
