@@ -306,7 +306,7 @@
     -webkit-backdrop-filter: blur(10px);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     z-index: 100;
     box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
   }
@@ -324,7 +324,7 @@
     font-family: inherit;
   }
   .nav-btn .ico { font-size: 18px; line-height: 1.1; }
-  .nav-btn .lbl { font-size: 11px; font-weight: 700; }
+  .nav-btn .lbl { font-size: 10.5px; font-weight: 700; }
   .nav-btn.active { color: var(--primary); }
   .nav-btn.active .ico { transform: scale(1.1); }
 </style>
@@ -838,6 +838,117 @@
       <div id="decisionLogsContainer"></div>
     </div>
   </section>
+
+  <section id="tab_nav" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <h2>基金 / ETF 淨值組成分析</h2>
+        <button class="btn btn-primary btn-sm" id="btnFetchNavMkt" onclick="fetchNavMarketPrice()">🔄 抓市價</button>
+      </div>
+      <p class="card-desc">拆解「基本面額＋收益平準金＋資本損益平準金」，評估配息續航力與折溢價。</p>
+
+      <div class="btn-scroll">
+        <button class="btn btn-sm" onclick="setNavPreset('00919 群益台灣精選高息', 15, 1.45, 6.85, 23.35, 2.16)">00919 範本</button>
+        <button class="btn btn-sm" onclick="setNavPreset('00878 國泰永續高股息', 15, 0.85, 6.45, 22.30, 1.60)">00878 範本</button>
+        <button class="btn btn-sm" onclick="setNavPreset('0056 元大高股息', 25, 4.20, 7.60, 36.80, 3.20)">0056 範本</button>
+        <button class="btn btn-sm" onclick="setNavPreset('00713 元大台灣高息低波', 30, 2.90, 21.10, 54.00, 4.40)">00713 範本</button>
+        <button class="btn btn-sm" onclick="setNavPreset('主動型股票基金（淨值型）', 10, 1.20, 14.80, 26.00, 1.80)">共同基金範本</button>
+      </div>
+
+      <div id="navFetchMsg" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">輸入代號可自動抓收盤市價，並填入投信官網公告之平準金數據。</div>
+
+      <div style="margin-bottom:10px;">
+        <label>基金 / ETF 代號與名稱</label>
+        <input type="text" id="navTicker" value="00919 群益台灣精選高息" oninput="updateTabNAV()">
+      </div>
+
+      <div class="grid-2" style="gap:8px; margin-bottom:10px;">
+        <div>
+          <label>① 基本面額 / 發行價 (元)</label>
+          <input type="number" id="navPar" value="15.00" step="0.01" oninput="updateTabNAV()">
+        </div>
+        <div>
+          <label>② 收益平準金 (元)</label>
+          <input type="number" id="navIncomeEq" value="1.45" step="0.01" oninput="updateTabNAV()">
+        </div>
+        <div>
+          <label>③ 資本損益平準金 (元)</label>
+          <input type="number" id="navCapEq" value="6.85" step="0.01" oninput="updateTabNAV()">
+        </div>
+        <div>
+          <label>目前市價 (元，基金填同淨值)</label>
+          <input type="number" id="navMarketPrice" value="23.35" step="0.01" oninput="updateTabNAV()">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:flex-end; margin-bottom:10px;">
+        <div style="flex:1;">
+          <label>已知公告總淨值？反推資本損益平準金：</label>
+          <input type="number" id="navKnownTotal" placeholder="輸入官網總淨值" step="0.01">
+        </div>
+        <button class="btn btn-sm" onclick="calcCapEqFromTotal()">反推計算</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label>預估年配息金額（元 / 每單位）</label>
+        <input type="number" id="navEstDiv" value="2.16" step="0.01" oninput="updateTabNAV()">
+      </div>
+
+      <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
+          <span>淨值組成結構比例條</span>
+          <span id="navTotalDisp" style="color:var(--primary);">合計淨值：$23.30</span>
+        </div>
+        <div class="bar-wrap" style="margin:6px 0 8px;">
+          <div id="barNavPar" style="background:#64748b; width:64%;"></div>
+          <div id="barNavInc" style="background:#10b981; width:6%;"></div>
+          <div id="barNavCap" style="background:#2563eb; width:30%;"></div>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); line-height:1.5;" id="navLegendText">-</div>
+      </div>
+
+      <div class="grid-2" style="gap:8px; margin-bottom:10px;">
+        <div class="kpi-box">
+          <div class="kpi-label">目前單位淨值 / 折溢價</div>
+          <div class="kpi-val" id="kpiNavVal">$23.30</div>
+          <div id="kpiNavPremBadge"></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">可分配資源合計 (②+③)</div>
+          <div class="kpi-val" id="kpiNavPool" style="color:var(--emerald);">$8.30</div>
+          <div class="kpi-sub" id="kpiNavPoolRatio">佔淨值 35.6%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">配息庫存可支應年數</div>
+          <div class="kpi-val" id="kpiNavYears">3.84 年</div>
+          <div class="kpi-sub" id="kpiNavYield">預估殖利率 9.25%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">收益平準金佔比 (節稅空間)</div>
+          <div class="kpi-val" id="kpiNavTaxFree">17.5%</div>
+          <div class="kpi-sub">佔可分配資源比例</div>
+        </div>
+      </div>
+
+      <div id="navVerdictBox" style="padding:12px; border-radius:10px; background:var(--emerald-bg); border-left:4px solid var(--emerald); margin-bottom:10px; font-size:13px;">
+        <div id="navVerdictTitle" style="font-weight:800; color:var(--emerald); margin-bottom:3px;">🟢 雙引擎配息充足</div>
+        <div id="navVerdictDesc">-</div>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="flex:1;" onclick="saveNavRecord()">＋ 存入比較表</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="sendNavToIRR()">帶入 IRR 精算 →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>多檔基金 / ETF 淨值結構比較表</h2>
+        <button class="btn btn-sm" onclick="clearNavRecords()">清空</button>
+      </div>
+      <div id="navCompareContainer"></div>
+    </div>
+  </section>
 </main>
 
 <nav class="bottom-nav">
@@ -858,6 +969,9 @@
   </button>
   <button class="nav-btn" onclick="switchTab('tab_check', this, '6. 買賣檢核')">
     <span class="ico">✅</span><span class="lbl">檢核</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('tab_nav', this, '7. 淨值組成')">
+    <span class="ico">🥧</span><span class="lbl">淨值</span>
   </button>
 </nav>
 
@@ -897,6 +1011,7 @@
     if (id === 'tab_irr') updateTabIRR();
     if (id === 'tab_dca') updateTabDCA();
     if (id === 'tab_scanner' && !scannerHasRunOnce) runWatchlistScan();
+    if (id === 'tab_nav') updateTabNAV();
   }
 
   function getPastDateStr(daysAgo) {
@@ -2357,6 +2472,285 @@
   updateTabDCA();
   renderLogs();
   fetchLiveMarketData();
+// --- TAB 7: 基金 / ETF 淨值組成 ---
+  function navStoreGet(k) {
+    if (typeof safeStorage !== 'undefined') return safeStorage.getItem(k);
+    try { return window.localStorage.getItem(k); } catch (e) { return null; }
+  }
+  function navStoreSet(k, v) {
+    if (typeof safeStorage !== 'undefined') { safeStorage.setItem(k, v); return; }
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+  function navStoreRemove(k) {
+    if (typeof safeStorage !== 'undefined') { safeStorage.removeItem(k); return; }
+    try { window.localStorage.removeItem(k); } catch (e) {}
+  }
+
+  function setNavPreset(name, par, inc, cap, mkt, div) {
+    document.getElementById('navTicker').value = name;
+    document.getElementById('navPar').value = par.toFixed(2);
+    document.getElementById('navIncomeEq').value = inc.toFixed(2);
+    document.getElementById('navCapEq').value = cap.toFixed(2);
+    document.getElementById('navMarketPrice').value = mkt.toFixed(2);
+    document.getElementById('navEstDiv').value = div.toFixed(2);
+    document.getElementById('navKnownTotal').value = '';
+    updateTabNAV();
+  }
+
+  function calcCapEqFromTotal() {
+    const known = parseFloat(document.getElementById('navKnownTotal').value);
+    const par = parseFloat(document.getElementById('navPar').value) || 0;
+    const inc = parseFloat(document.getElementById('navIncomeEq').value) || 0;
+    if (!isNaN(known) && known > 0) {
+      const cap = +(known - par - inc).toFixed(2);
+      document.getElementById('navCapEq').value = cap;
+      if (!document.getElementById('navMarketPrice').value) {
+        document.getElementById('navMarketPrice').value = known.toFixed(2);
+      }
+      updateTabNAV();
+    }
+  }
+
+  async function fetchNavMarketPrice() {
+    const raw = document.getElementById('navTicker').value.trim();
+    const match = raw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    const msg = document.getElementById('navFetchMsg');
+    const btn = document.getElementById('btnFetchNavMkt');
+    if (!match) {
+      msg.textContent = '⚠️ 請在名稱中包含 ETF 代號（如 00919）以抓取收盤市價；共同基金請直接填寫淨值。';
+      msg.style.color = 'var(--amber)';
+      return;
+    }
+    const code = match[1].toUpperCase();
+    btn.disabled = true;
+    msg.textContent = '正在抓取 ' + code + ' 最新市價...';
+    msg.style.color = 'var(--primary)';
+
+    try {
+      const { symbol, bars } = await fetchSingleStockHistory(code);
+      const latest = bars[bars.length - 1];
+      document.getElementById('navMarketPrice').value = latest.close.toFixed(2);
+      msg.textContent = '✅ 已更新 ' + symbol + ' 市價：$' + latest.close.toFixed(2) + ' (' + latest.date + ')';
+      msg.style.color = 'var(--emerald)';
+      updateTabNAV();
+    } catch (e) {
+      msg.textContent = '⚠️ 無法連線取得 ' + code + ' 市價，請手動輸入。';
+      msg.style.color = 'var(--amber)';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function computeNavMetrics(par, inc, cap, mkt, div) {
+    const totalNav = +(par + inc + cap).toFixed(4);
+    const premPct = (totalNav > 0 && mkt > 0) ? ((mkt - totalNav) / totalNav) * 100 : 0;
+    const pool = Math.max(0, inc) + Math.max(0, cap);
+    const poolRatio = totalNav > 0 ? (pool / totalNav) * 100 : 0;
+    const basePrice = mkt > 0 ? mkt : totalNav;
+    const yld = (basePrice > 0 && div > 0) ? (div / basePrice) * 100 : 0;
+    const years = div > 0 ? (pool / div) : Infinity;
+    const incShareOfPool = pool > 0 ? (Math.max(0, inc) / pool) * 100 : 0;
+
+    let statusLevel = 'green';
+    let statusShort = '🟢 雙引擎配息充足';
+    let statusDesc = '收益平準金與資本損益平準金皆為正值，同時具備配發股息與資本利得資格，配息續航力穩健。';
+
+    if (cap <= 0 && inc > 0) {
+      statusLevel = 'amber';
+      statusShort = '🟡 資本利得受限（僅股息）';
+      statusDesc = '資本損益平準金為負值，依法投信不可配發資本利得，僅能動用股利與收益平準金配息，需留意配息金額調整風險。';
+    } else if (inc <= 0 && cap <= 0) {
+      statusLevel = 'red';
+      statusShort = '🔴 破發／配息水庫偏緊';
+      statusDesc = '收益平準金與資本損益平準金均無餘額（淨值低於基本面額），配息能力大幅受限。';
+    } else if (cap > 0 && inc < div * 0.25) {
+      statusLevel = 'amber';
+      statusShort = '🟡 偏重資本利得配息';
+      statusDesc = '可分配資源主要來自資本損益平準金，若遇市場大幅回檔導致資本利得縮水，配息波動度會較高。';
+    }
+
+    return { totalNav, premPct, pool, poolRatio, yld, years, incShareOfPool, statusLevel, statusShort, statusDesc };
+  }
+
+  function updateTabNAV() {
+    const par = parseFloat(document.getElementById('navPar').value) || 0;
+    const inc = parseFloat(document.getElementById('navIncomeEq').value) || 0;
+    const cap = parseFloat(document.getElementById('navCapEq').value) || 0;
+    const mkt = parseFloat(document.getElementById('navMarketPrice').value) || 0;
+    const div = parseFloat(document.getElementById('navEstDiv').value) || 0;
+
+    const m = computeNavMetrics(par, inc, cap, mkt, div);
+
+    document.getElementById('navTotalDisp').textContent = '合計單位淨值：$' + fmtDec(m.totalNav, 2);
+    document.getElementById('kpiNavVal').textContent = '$' + fmtDec(m.totalNav, 2);
+
+    const premEl = document.getElementById('kpiNavPremBadge');
+    if (mkt <= 0 || Math.abs(m.premPct) < 0.02) {
+      premEl.innerHTML = '<span class="badge badge-green">貼近淨值 (0.00%)</span>';
+    } else if (m.premPct > 1.0) {
+      premEl.innerHTML = '<span class="badge badge-red">⚠️ 溢價 +' + m.premPct.toFixed(2) + '% (勿追高)</span>';
+    } else if (m.premPct < -0.5) {
+      premEl.innerHTML = '<span class="badge badge-green">🟢 折價 ' + m.premPct.toFixed(2) + '% (低於淨值)</span>';
+    } else {
+      premEl.innerHTML = '<span class="badge badge-green">合理 (' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%)</span>';
+    }
+
+    document.getElementById('kpiNavPool').textContent = '$' + fmtDec(m.pool, 2);
+    document.getElementById('kpiNavPoolRatio').textContent = '佔淨值 ' + m.poolRatio.toFixed(1) + '%';
+    document.getElementById('kpiNavYears').textContent = isFinite(m.years) ? (m.years.toFixed(2) + ' 年') : '-';
+    document.getElementById('kpiNavYield').textContent = '預估殖利率 ' + m.yld.toFixed(2) + '%';
+    document.getElementById('kpiNavTaxFree').textContent = m.incShareOfPool.toFixed(1) + '%';
+
+    const posSum = Math.max(0.01, Math.max(0, par) + Math.max(0, inc) + Math.max(0, cap));
+    const wPar = (Math.max(0, par) / posSum) * 100;
+    const wInc = (Math.max(0, inc) / posSum) * 100;
+    const wCap = (Math.max(0, cap) / posSum) * 100;
+    document.getElementById('barNavPar').style.width = wPar.toFixed(1) + '%';
+    document.getElementById('barNavInc').style.width = wInc.toFixed(1) + '%';
+    document.getElementById('barNavCap').style.width = wCap.toFixed(1) + '%';
+
+    document.getElementById('navLegendText').innerHTML =
+      '⬜ 基本面額：<strong>$' + fmtDec(par, 2) + '</strong> (' + wPar.toFixed(1) + '%) ｜ ' +
+      '🟩 收益平準金：<strong>$' + fmtDec(inc, 2) + '</strong> (' + wInc.toFixed(1) + '%) ｜ ' +
+      '🟦 資本損益平準金：<strong class="' + (cap >= 0 ? 'pos' : 'neg') + '">' + (cap >= 0 ? '$' : '-$') + fmtDec(Math.abs(cap), 2) + '</strong> (' + (cap >= 0 ? wCap.toFixed(1) + '%' : '負值侵蝕') + ')';
+
+    const vBox = document.getElementById('navVerdictBox');
+    const vTitle = document.getElementById('navVerdictTitle');
+    const vDesc = document.getElementById('navVerdictDesc');
+    if (m.statusLevel === 'green') {
+      vBox.style.background = 'var(--emerald-bg)';
+      vBox.style.borderLeftColor = 'var(--emerald)';
+      vTitle.style.color = 'var(--emerald)';
+    } else if (m.statusLevel === 'amber') {
+      vBox.style.background = 'var(--amber-bg)';
+      vBox.style.borderLeftColor = 'var(--amber)';
+      vTitle.style.color = 'var(--amber)';
+    } else {
+      vBox.style.background = 'var(--rose-bg)';
+      vBox.style.borderLeftColor = 'var(--rose)';
+      vTitle.style.color = 'var(--rose)';
+    }
+    vTitle.textContent = m.statusShort;
+    vDesc.textContent = m.statusDesc;
+
+    renderNavRecords();
+  }
+
+  function getNavRecords() {
+    const saved = navStoreGet('wealth_nav_records');
+    if (saved) {
+      try {
+        const arr = JSON.parse(saved);
+        if (Array.isArray(arr) && arr.length > 0) return arr;
+      } catch (e) {}
+    }
+    return [
+      { ticker: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16 },
+      { ticker: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60 },
+      { ticker: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20 }
+    ];
+  }
+
+  function saveNavRecord() {
+    const ticker = document.getElementById('navTicker').value.trim() || '未命名基金';
+    const par = parseFloat(document.getElementById('navPar').value) || 0;
+    const inc = parseFloat(document.getElementById('navIncomeEq').value) || 0;
+    const cap = parseFloat(document.getElementById('navCapEq').value) || 0;
+    const mkt = parseFloat(document.getElementById('navMarketPrice').value) || 0;
+    const div = parseFloat(document.getElementById('navEstDiv').value) || 0;
+
+    const list = getNavRecords().filter(item => item.ticker !== ticker);
+    list.unshift({ ticker, par, inc, cap, mkt, div });
+    navStoreSet('wealth_nav_records', JSON.stringify(list.slice(0, 20)));
+    renderNavRecords();
+  }
+
+  function removeNavRecord(idx) {
+    const list = getNavRecords();
+    list.splice(idx, 1);
+    navStoreSet('wealth_nav_records', JSON.stringify(list));
+    renderNavRecords();
+  }
+
+  function clearNavRecords() {
+    navStoreRemove('wealth_nav_records');
+    renderNavRecords();
+  }
+
+  function loadNavRecordToForm(idx) {
+    const item = getNavRecords()[idx];
+    if (!item) return;
+    setNavPreset(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div);
+  }
+
+  function renderNavRecords() {
+    const list = getNavRecords();
+    const tbody = document.getElementById('navCompareBody');
+    const mobBox = document.getElementById('navCompareContainer');
+
+    if (tbody) {
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#94a3b8;">尚無儲存的基金/ETF 淨值紀錄</td></tr>';
+      } else {
+        tbody.innerHTML = list.map((it, i) => {
+          const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
+          const badgeCls = m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red');
+          const premCls = m.premPct > 1.0 ? 'neg' : (m.premPct < -0.5 ? 'pos' : '');
+          return '<tr>' +
+            '<td><strong>' + it.ticker + '</strong></td>' +
+            '<td>$' + fmtDec(it.mkt, 2) + ' / <strong>$' + fmtDec(m.totalNav, 2) + '</strong></td>' +
+            '<td class="' + premCls + '">' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</td>' +
+            '<td>$' + fmtDec(it.par, 2) + '</td>' +
+            '<td class="pos">$' + fmtDec(it.inc, 2) + '</td>' +
+            '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</td>' +
+            '<td><strong>' + m.poolRatio.toFixed(1) + '%</strong></td>' +
+            '<td>' + m.yld.toFixed(2) + '% (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '-') + ')</td>' +
+            '<td style="text-align:left;"><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></td>' +
+            '<td style="text-align:center;"><button class="btn" style="padding:3px 7px; font-size:11px;" onclick="loadNavRecordToForm(' + i + ')">載入</button> <button class="btn" style="padding:3px 7px; font-size:11px; color:var(--rose);" onclick="removeNavRecord(' + i + ')">✕</button></td>' +
+            '</tr>';
+        }).join('');
+      }
+    }
+
+    if (mobBox) {
+      if (list.length === 0) {
+        mobBox.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:14px; font-size:13px;">尚無儲存的淨值紀錄</div>';
+      } else {
+        mobBox.innerHTML = list.map((it, i) => {
+          const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
+          const badgeCls = m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red');
+          return '<div class="mobile-list-card">' +
+            '<div class="ml-top"><strong>' + it.ticker + '</strong><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></div>' +
+            '<div class="ml-row"><span>市價 $' + fmtDec(it.mkt, 2) + ' / 淨值 <strong>$' + fmtDec(m.totalNav, 2) + '</strong></span><span>折溢價: <strong>' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</strong></span></div>' +
+            '<div class="ml-row"><span>面額 $' + fmtDec(it.par, 2) + ' ｜ 收益平準 $' + fmtDec(it.inc, 2) + '</span><span>資本損益 <strong class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</strong></span></div>' +
+            '<div class="ml-row"><span>可分配佔比 <strong>' + m.poolRatio.toFixed(1) + '%</strong> ｜ 殖利率 ' + m.yld.toFixed(2) + '%</span><span>支應 ' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '-') + '</span></div>' +
+            '<div style="display:flex; gap:8px; margin-top:6px;"><button class="btn btn-sm" style="flex:1;" onclick="loadNavRecordToForm(' + i + ')">載入檢視</button><button class="btn btn-sm" style="color:var(--rose);" onclick="removeNavRecord(' + i + ')">刪除</button></div>' +
+            '</div>';
+        }).join('');
+      }
+    }
+  }
+
+  function sendNavToIRR() {
+    const par = parseFloat(document.getElementById('navPar').value) || 0;
+    const inc = parseFloat(document.getElementById('navIncomeEq').value) || 0;
+    const cap = parseFloat(document.getElementById('navCapEq').value) || 0;
+    const mkt = parseFloat(document.getElementById('navMarketPrice').value) || 0;
+    const div = parseFloat(document.getElementById('navEstDiv').value) || 0;
+    const totalNav = par + inc + cap;
+
+    document.getElementById('buyPrice').value = (mkt > 0 ? mkt : totalNav).toFixed(2);
+    document.getElementById('annDiv').value = div.toFixed(2);
+
+    const desktopBtns = document.querySelectorAll('.tab-btn');
+    const mobileBtns = document.querySelectorAll('.nav-btn');
+    if (desktopBtns.length > 2) switchTab('tab_irr', desktopBtns[2]);
+    else if (mobileBtns.length > 2) switchTab('tab_irr', mobileBtns[2], '3. IRR 精算');
+  }
+
+  updateTabNAV();
+  // --- END TAB 7 ---
+
 </script>
 </body>
 </html>
