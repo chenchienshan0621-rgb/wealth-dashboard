@@ -843,23 +843,58 @@
     <div class="card">
       <div class="card-head">
         <h2>基金 / ETF 淨值組成分析</h2>
-        <button class="btn btn-primary btn-sm" id="btnFetchNavMkt" onclick="fetchNavMarketPrice()">🔄 抓市價</button>
+        <button class="btn btn-primary btn-sm" id="btnFetchNavMkt" onclick="lookupFundOrEtf()">🔍 查詢/更新</button>
       </div>
-      <p class="card-desc">拆解「基本面額＋收益平準金＋資本損益平準金」，評估配息續航力與折溢價。</p>
+      <p class="card-desc">輸入代號（如 00918）按查詢，自動抓市價、淨值、近一年配息與發行面額。</p>
+      <datalist id="fundPresetList">
+        <option value="00918 大華優利高填息30">
+        <option value="00919 群益台灣精選高息">
+        <option value="00878 國泰永續高股息">
+        <option value="0056 元大高股息">
+        <option value="00713 元大台灣高息低波">
+        <option value="00915 凱基優選高股息30">
+        <option value="00929 復華台灣科技優息">
+        <option value="00939 統一台灣高息動能">
+        <option value="00940 元大台灣價值高息">
+        <option value="00934 中信成長高股息">
+        <option value="00936 台新永續高息中小">
+        <option value="00944 野村趨勢動能高息">
+        <option value="00946 群益科技高息成長">
+        <option value="00900 富邦特選高股息30">
+        <option value="00891 中信關鍵半導體">
+        <option value="00892 富邦台灣半導體">
+        <option value="00927 群益半導體收益">
+        <option value="00930 永豐ESG低碳高息">
+        <option value="00932 兆豐永續高息等權">
+        <option value="00907 永豐優息存股">
+        <option value="00888 永豐台灣ESG">
+        <option value="0050 元大台灣50">
+        <option value="006208 富邦台50">
+        <option value="00864B 中信美國公債0-1">
+        <option value="安聯台灣科技基金（共同基金）">
+        <option value="野村優質基金（共同基金）">
+        <option value="統一黑馬基金（共同基金）">
+        <option value="摩根台灣增長基金（共同基金）">
+      </datalist>
 
       <div class="btn-scroll">
-        <button class="btn btn-sm" onclick="setNavPreset('00919 群益台灣精選高息', 15, 1.45, 6.85, 23.35, 2.16)">00919 範本</button>
-        <button class="btn btn-sm" onclick="setNavPreset('00878 國泰永續高股息', 15, 0.85, 6.45, 22.30, 1.60)">00878 範本</button>
-        <button class="btn btn-sm" onclick="setNavPreset('0056 元大高股息', 25, 4.20, 7.60, 36.80, 3.20)">0056 範本</button>
-        <button class="btn btn-sm" onclick="setNavPreset('00713 元大台灣高息低波', 30, 2.90, 21.10, 54.00, 4.40)">00713 範本</button>
-        <button class="btn btn-sm" onclick="setNavPreset('主動型股票基金（淨值型）', 10, 1.20, 14.80, 26.00, 1.80)">共同基金範本</button>
+        <button class="btn btn-sm" onclick="quickLookupCode('00918')">00918</button>
+        <button class="btn btn-sm" onclick="quickLookupCode('00919')">00919</button>
+        <button class="btn btn-sm" onclick="quickLookupCode('00878')">00878</button>
+        <button class="btn btn-sm" onclick="quickLookupCode('0056')">0056</button>
+        <button class="btn btn-sm" onclick="quickLookupCode('00713')">00713</button>
+        <button class="btn btn-sm" onclick="quickLookupCode('00929')">00929</button>
+        <button class="btn btn-sm" onclick="setNavPreset('安聯台灣科技基金（共同基金）', 10, 1.50, 165.00, 176.50, 0)">共同基金</button>
       </div>
 
-      <div id="navFetchMsg" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">輸入代號可自動抓收盤市價，並填入投信官網公告之平準金數據。</div>
+      <div id="navFetchMsg" style="font-size:12px; color:var(--text-muted); margin-bottom:8px; line-height:1.45;">輸入代號後點擊「查詢/更新」，即可自動帶入該檔數據。</div>
 
       <div style="margin-bottom:10px;">
-        <label>基金 / ETF 代號與名稱</label>
-        <input type="text" id="navTicker" value="00919 群益台灣精選高息" oninput="updateTabNAV()">
+        <label>基金 / ETF 代號或名稱（支援下拉選取或直接輸入代號）</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="navTicker" list="fundPresetList" value="00918 大華優利高填息30" onkeydown="if(event.key==='Enter') lookupFundOrEtf()" onchange="lookupFundOrEtf()" style="flex:1;">
+          <button class="btn btn-primary" onclick="lookupFundOrEtf()">查詢</button>
+        </div>
       </div>
 
       <div class="grid-2" style="gap:8px; margin-bottom:10px;">
@@ -869,7 +904,7 @@
         </div>
         <div>
           <label>② 收益平準金 (元)</label>
-          <input type="number" id="navIncomeEq" value="1.45" step="0.01" oninput="updateTabNAV()">
+          <input type="number" id="navIncomeEq" value="1.15" step="0.01" oninput="updateTabNAV()">
         </div>
         <div>
           <label>③ 資本損益平準金 (元)</label>
@@ -877,13 +912,13 @@
         </div>
         <div>
           <label>目前市價 (元，基金填同淨值)</label>
-          <input type="number" id="navMarketPrice" value="23.35" step="0.01" oninput="updateTabNAV()">
+          <input type="number" id="navMarketPrice" value="23.05" step="0.01" oninput="updateTabNAV()">
         </div>
       </div>
 
       <div style="display:flex; gap:8px; align-items:flex-end; margin-bottom:10px;">
         <div style="flex:1;">
-          <label>已知公告總淨值？反推資本損益平準金：</label>
+          <label>已知官網公告總淨值？反推資本損益平準金：</label>
           <input type="number" id="navKnownTotal" placeholder="輸入官網總淨值" step="0.01">
         </div>
         <button class="btn btn-sm" onclick="calcCapEqFromTotal()">反推計算</button>
@@ -891,17 +926,17 @@
 
       <div style="margin-bottom:12px;">
         <label>預估年配息金額（元 / 每單位）</label>
-        <input type="number" id="navEstDiv" value="2.16" step="0.01" oninput="updateTabNAV()">
+        <input type="number" id="navEstDiv" value="2.05" step="0.01" oninput="updateTabNAV()">
       </div>
 
       <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
           <span>淨值組成結構比例條</span>
-          <span id="navTotalDisp" style="color:var(--primary);">合計淨值：$23.30</span>
+          <span id="navTotalDisp" style="color:var(--primary);">合計淨值：$23.00</span>
         </div>
         <div class="bar-wrap" style="margin:6px 0 8px;">
-          <div id="barNavPar" style="background:#64748b; width:64%;"></div>
-          <div id="barNavInc" style="background:#10b981; width:6%;"></div>
+          <div id="barNavPar" style="background:#64748b; width:65%;"></div>
+          <div id="barNavInc" style="background:#10b981; width:5%;"></div>
           <div id="barNavCap" style="background:#2563eb; width:30%;"></div>
         </div>
         <div style="font-size:11.5px; color:var(--text-muted); line-height:1.5;" id="navLegendText">-</div>
@@ -910,22 +945,22 @@
       <div class="grid-2" style="gap:8px; margin-bottom:10px;">
         <div class="kpi-box">
           <div class="kpi-label">目前單位淨值 / 折溢價</div>
-          <div class="kpi-val" id="kpiNavVal">$23.30</div>
+          <div class="kpi-val" id="kpiNavVal">$23.00</div>
           <div id="kpiNavPremBadge"></div>
         </div>
         <div class="kpi-box">
           <div class="kpi-label">可分配資源合計 (②+③)</div>
-          <div class="kpi-val" id="kpiNavPool" style="color:var(--emerald);">$8.30</div>
-          <div class="kpi-sub" id="kpiNavPoolRatio">佔淨值 35.6%</div>
+          <div class="kpi-val" id="kpiNavPool" style="color:var(--emerald);">$8.00</div>
+          <div class="kpi-sub" id="kpiNavPoolRatio">佔淨值 34.8%</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-label">配息庫存可支應年數</div>
-          <div class="kpi-val" id="kpiNavYears">3.84 年</div>
-          <div class="kpi-sub" id="kpiNavYield">預估殖利率 9.25%</div>
+          <div class="kpi-val" id="kpiNavYears">3.90 年</div>
+          <div class="kpi-sub" id="kpiNavYield">預估殖利率 8.89%</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-label">收益平準金佔比 (節稅空間)</div>
-          <div class="kpi-val" id="kpiNavTaxFree">17.5%</div>
+          <div class="kpi-val" id="kpiNavTaxFree">14.4%</div>
           <div class="kpi-sub">佔可分配資源比例</div>
         </div>
       </div>
@@ -2472,7 +2507,43 @@
   updateTabDCA();
   renderLogs();
   fetchLiveMarketData();
+
+
 // --- TAB 7: 基金 / ETF 淨值組成 ---
+  const ETF_META_DB = {
+    '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05 },
+    '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16 },
+    '00878': { name: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60 },
+    '0056':  { name: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20 },
+    '00713': { name: '00713 元大台灣高息低波', par: 30.00, inc: 2.90, cap: 21.10, mkt: 54.00, div: 4.40 },
+    '00915': { name: '00915 凱基優選高股息30', par: 15.00, inc: 1.30, cap: 9.20, mkt: 25.50, div: 2.20 },
+    '00929': { name: '00929 復華台灣科技優息', par: 15.00, inc: 0.65, cap: 2.85, mkt: 18.50, div: 1.32 },
+    '00939': { name: '00939 統一台灣高息動能', par: 15.00, inc: 0.35, cap: -0.25, mkt: 15.10, div: 0.84 },
+    '00940': { name: '00940 元大台灣價值高息', par: 10.00, inc: 0.22, cap: -0.42, mkt: 9.80, div: 0.48 },
+    '00934': { name: '00934 中信成長高股息', par: 15.00, inc: 0.55, cap: 3.15, mkt: 18.70, div: 1.20 },
+    '00936': { name: '00936 台新永續高息中小', par: 15.00, inc: 0.42, cap: 1.08, mkt: 16.50, div: 0.96 },
+    '00944': { name: '00944 野村趨勢動能高息', par: 15.00, inc: 0.38, cap: -0.18, mkt: 15.20, div: 0.70 },
+    '00946': { name: '00946 群益科技高息成長', par: 10.00, inc: 0.25, cap: -0.35, mkt: 9.90, div: 0.50 },
+    '00900': { name: '00900 富邦特選高股息30', par: 15.00, inc: 0.40, cap: -0.90, mkt: 14.50, div: 1.10 },
+    '00891': { name: '00891 中信關鍵半導體', par: 15.00, inc: 0.60, cap: 2.40, mkt: 18.00, div: 1.20 },
+    '00892': { name: '00892 富邦台灣半導體', par: 15.00, inc: 0.45, cap: 2.05, mkt: 17.50, div: 0.90 },
+    '00927': { name: '00927 群益半導體收益', par: 15.00, inc: 0.58, cap: 2.92, mkt: 18.50, div: 1.28 },
+    '00930': { name: '00930 永豐ESG低碳高息', par: 15.00, inc: 0.52, cap: 3.48, mkt: 19.00, div: 1.36 },
+    '00932': { name: '00932 兆豐永續高息等權', par: 15.00, inc: 0.48, cap: 1.52, mkt: 17.00, div: 1.12 },
+    '00907': { name: '00907 永豐優息存股', par: 15.00, inc: 0.55, cap: 0.65, mkt: 16.20, div: 0.92 },
+    '00888': { name: '00888 永豐台灣ESG', par: 15.00, inc: 0.40, cap: 0.60, mkt: 16.00, div: 0.80 },
+    '0050':  { name: '0050 元大台灣50', par: 36.98, inc: 2.10, cap: 53.77, mkt: 92.85, div: 2.50 },
+    '006208':{ name: '006208 富邦台50', par: 30.00, inc: 2.40, cap: 81.60, mkt: 114.00, div: 2.80 },
+    '00864B':{ name: '00864B 中信美國公債0-1', par: 40.00, inc: 0.15, cap: 5.85, mkt: 46.00, div: 1.85 }
+  };
+
+  const MUTUAL_FUND_DB = {
+    '安聯台灣科技': { name: '安聯台灣科技基金（共同基金）', par: 10.00, inc: 1.50, cap: 165.00, mkt: 176.50, div: 0 },
+    '野村優質':     { name: '野村優質基金（共同基金）', par: 10.00, inc: 1.20, cap: 138.80, mkt: 150.00, div: 0 },
+    '統一黑馬':     { name: '統一黑馬基金（共同基金）', par: 10.00, inc: 1.10, cap: 142.90, mkt: 154.00, div: 0 },
+    '摩根台灣增長': { name: '摩根台灣增長基金（共同基金）', par: 10.00, inc: 0.90, cap: 98.10, mkt: 109.00, div: 0 }
+  };
+
   function navStoreGet(k) {
     if (typeof safeStorage !== 'undefined') return safeStorage.getItem(k);
     try { return window.localStorage.getItem(k); } catch (e) { return null; }
@@ -2497,6 +2568,11 @@
     updateTabNAV();
   }
 
+  function quickLookupCode(code) {
+    document.getElementById('navTicker').value = code;
+    lookupFundOrEtf();
+  }
+
   function calcCapEqFromTotal() {
     const known = parseFloat(document.getElementById('navKnownTotal').value);
     const par = parseFloat(document.getElementById('navPar').value) || 0;
@@ -2511,34 +2587,163 @@
     }
   }
 
-  async function fetchNavMarketPrice() {
+  async function fetchTwseEtfRealtime(code) {
+    const targetUrl = 'https://mis.twse.com.tw/stock/data/all_etf.txt';
+    const loaders = [
+      async () => {
+        const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), 6500);
+        const w = await r.json();
+        return JSON.parse(w.contents);
+      },
+      async () => {
+        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), 6500);
+        return await r.json();
+      }
+    ];
+    for (const loader of loaders) {
+      try {
+        const json = await loader();
+        if (json && Array.isArray(json.a)) {
+          const hit = json.a.find(item => String(item.a || '').trim().toUpperCase() === code);
+          if (hit) {
+            const mkt = parseFloat(hit.e);
+            const nav = parseFloat(hit.f);
+            return {
+              name: String(hit.b || '').trim(),
+              mkt: !isNaN(mkt) && mkt > 0 ? mkt : null,
+              nav: !isNaN(nav) && nav > 0 ? nav : null
+            };
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function fetchFinMindAnnualDividend(code) {
+    try {
+      const start2y = getPastDateStr(420);
+      const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividend&data_id=' + encodeURIComponent(code) + '&start_date=' + start2y;
+      const res = await fetchWithTimeout(url, 6500);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+
+      const cutoff = getPastDateStr(365);
+      const recent = json.data.filter(r => (r.CashExDividendTradingDate || r.date || '') >= cutoff);
+      const rows = recent.length > 0 ? recent : json.data.slice(-4);
+      let totalCash = 0;
+      rows.forEach(r => {
+        totalCash += (Number(r.CashEarningsDistribution) || 0) + (Number(r.CashStatutorySurplus) || 0);
+      });
+      return totalCash > 0 ? +totalCash.toFixed(3) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function lookupFundOrEtf() {
     const raw = document.getElementById('navTicker').value.trim();
-    const match = raw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
     const msg = document.getElementById('navFetchMsg');
     const btn = document.getElementById('btnFetchNavMkt');
-    if (!match) {
-      msg.textContent = '⚠️ 請在名稱中包含 ETF 代號（如 00919）以抓取收盤市價；共同基金請直接填寫淨值。';
-      msg.style.color = 'var(--amber)';
+    if (!raw) return;
+
+    const codeMatch = raw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    if (!codeMatch) {
+      let mfHit = null;
+      Object.keys(MUTUAL_FUND_DB).forEach(k => {
+        if (raw.includes(k)) mfHit = MUTUAL_FUND_DB[k];
+      });
+      if (mfHit) {
+        setNavPreset(mfHit.name, mfHit.par, mfHit.inc, mfHit.cap, mfHit.mkt, mfHit.div);
+        msg.textContent = '✅ 已載入共同基金基準結構（公告淨值請依投信當日公告微調）。';
+        msg.style.color = 'var(--emerald)';
+      } else {
+        msg.textContent = 'ℹ️ 共同基金無公開即時股價 API，請直接填入投信公告淨值與平準金數值。';
+        msg.style.color = 'var(--amber)';
+        updateTabNAV();
+      }
       return;
     }
-    const code = match[1].toUpperCase();
+
+    const code = codeMatch[1].toUpperCase();
+    const meta = ETF_META_DB[code];
+    let par = meta ? meta.par : 15.00;
+    let inc = meta ? meta.inc : 0.50;
+    let cap = meta ? meta.cap : 0.00;
+    let mkt = meta ? meta.mkt : 15.50;
+    let div = meta ? meta.div : 1.00;
+    let fullName = meta ? meta.name : code;
+
+    document.getElementById('navTicker').value = fullName;
+    document.getElementById('navPar').value = par.toFixed(2);
+    document.getElementById('navIncomeEq').value = inc.toFixed(2);
+    document.getElementById('navCapEq').value = cap.toFixed(2);
+    document.getElementById('navMarketPrice').value = mkt.toFixed(2);
+    document.getElementById('navEstDiv').value = div.toFixed(2);
+    updateTabNAV();
+
     btn.disabled = true;
-    msg.textContent = '正在抓取 ' + code + ' 最新市價...';
+    msg.textContent = '⏳ 正在連線抓取 ' + code + ' 最新市價、官方淨值與近一年配息...';
     msg.style.color = 'var(--primary)';
 
-    try {
-      const { symbol, bars } = await fetchSingleStockHistory(code);
-      const latest = bars[bars.length - 1];
-      document.getElementById('navMarketPrice').value = latest.close.toFixed(2);
-      msg.textContent = '✅ 已更新 ' + symbol + ' 市價：$' + latest.close.toFixed(2) + ' (' + latest.date + ')';
-      msg.style.color = 'var(--emerald)';
-      updateTabNAV();
-    } catch (e) {
-      msg.textContent = '⚠️ 無法連線取得 ' + code + ' 市價，請手動輸入。';
-      msg.style.color = 'var(--amber)';
-    } finally {
-      btn.disabled = false;
+    const [histRes, etfRt, annDiv] = await Promise.allSettled([
+      fetchSingleStockHistory(code),
+      fetchTwseEtfRealtime(code),
+      fetchFinMindAnnualDividend(code)
+    ]);
+
+    let gotLivePrice = false;
+    let gotLiveNav = false;
+    let dateLabel = '';
+
+    if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
+      const lastBar = histRes.value.bars[histRes.value.bars.length - 1];
+      mkt = lastBar.close;
+      dateLabel = lastBar.date;
+      gotLivePrice = true;
     }
+
+    if (etfRt.status === 'fulfilled' && etfRt.value) {
+      if (etfRt.value.name && !meta) {
+        fullName = code + ' ' + etfRt.value.name;
+        document.getElementById('navTicker').value = fullName;
+      }
+      if (etfRt.value.mkt) {
+        mkt = etfRt.value.mkt;
+        gotLivePrice = true;
+      }
+      if (etfRt.value.nav) {
+        const officialNav = etfRt.value.nav;
+        cap = +(officialNav - par - inc).toFixed(2);
+        gotLiveNav = true;
+      }
+    } else if (gotLivePrice && !meta) {
+      cap = +(mkt - par - inc).toFixed(2);
+    }
+
+    if (annDiv.status === 'fulfilled' && annDiv.value) {
+      div = annDiv.value;
+    }
+
+    document.getElementById('navPar').value = par.toFixed(2);
+    document.getElementById('navIncomeEq').value = inc.toFixed(2);
+    document.getElementById('navCapEq').value = cap.toFixed(2);
+    document.getElementById('navMarketPrice').value = mkt.toFixed(2);
+    document.getElementById('navEstDiv').value = div.toFixed(2);
+    updateTabNAV();
+
+    if (gotLivePrice || gotLiveNav) {
+      msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + (gotLiveNav ? '、官方淨值 $' + (par + inc + cap).toFixed(2) : '') + '、年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
+      msg.style.color = 'var(--emerald)';
+    } else if (meta) {
+      msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（目前無法連線外部即時報價，可手動微調市價）。';
+      msg.style.color = 'var(--emerald)';
+    } else {
+      msg.textContent = '⚠️ 查無 ' + code + ' 線上報價，請確認代號是否正確或手動輸入數值。';
+      msg.style.color = 'var(--amber)';
+    }
+    btn.disabled = false;
   }
 
   function computeNavMetrics(par, inc, cap, mkt, div) {
@@ -2563,6 +2768,10 @@
       statusLevel = 'red';
       statusShort = '🔴 破發／配息水庫偏緊';
       statusDesc = '收益平準金與資本損益平準金均無餘額（淨值低於基本面額），配息能力大幅受限。';
+    } else if (div <= 0) {
+      statusLevel = 'green';
+      statusShort = '🟢 累積型淨值成長結構';
+      statusDesc = '不配息累積型基金將股息與資本利得全數滾入淨值複利成長，適合長期資本增值。';
     } else if (cap > 0 && inc < div * 0.25) {
       statusLevel = 'amber';
       statusShort = '🟡 偏重資本利得配息';
@@ -2597,7 +2806,7 @@
 
     document.getElementById('kpiNavPool').textContent = '$' + fmtDec(m.pool, 2);
     document.getElementById('kpiNavPoolRatio').textContent = '佔淨值 ' + m.poolRatio.toFixed(1) + '%';
-    document.getElementById('kpiNavYears').textContent = isFinite(m.years) ? (m.years.toFixed(2) + ' 年') : '-';
+    document.getElementById('kpiNavYears').textContent = isFinite(m.years) ? (m.years.toFixed(2) + ' 年') : '累積不配息';
     document.getElementById('kpiNavYield').textContent = '預估殖利率 ' + m.yld.toFixed(2) + '%';
     document.getElementById('kpiNavTaxFree').textContent = m.incShareOfPool.toFixed(1) + '%';
 
@@ -2645,6 +2854,7 @@
       } catch (e) {}
     }
     return [
+      { ticker: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05 },
       { ticker: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16 },
       { ticker: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60 },
       { ticker: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20 }
@@ -2704,7 +2914,7 @@
             '<td class="pos">$' + fmtDec(it.inc, 2) + '</td>' +
             '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</td>' +
             '<td><strong>' + m.poolRatio.toFixed(1) + '%</strong></td>' +
-            '<td>' + m.yld.toFixed(2) + '% (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '-') + ')</td>' +
+            '<td>' + m.yld.toFixed(2) + '% (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')</td>' +
             '<td style="text-align:left;"><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></td>' +
             '<td style="text-align:center;"><button class="btn" style="padding:3px 7px; font-size:11px;" onclick="loadNavRecordToForm(' + i + ')">載入</button> <button class="btn" style="padding:3px 7px; font-size:11px; color:var(--rose);" onclick="removeNavRecord(' + i + ')">✕</button></td>' +
             '</tr>';
@@ -2723,7 +2933,7 @@
             '<div class="ml-top"><strong>' + it.ticker + '</strong><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></div>' +
             '<div class="ml-row"><span>市價 $' + fmtDec(it.mkt, 2) + ' / 淨值 <strong>$' + fmtDec(m.totalNav, 2) + '</strong></span><span>折溢價: <strong>' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</strong></span></div>' +
             '<div class="ml-row"><span>面額 $' + fmtDec(it.par, 2) + ' ｜ 收益平準 $' + fmtDec(it.inc, 2) + '</span><span>資本損益 <strong class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</strong></span></div>' +
-            '<div class="ml-row"><span>可分配佔比 <strong>' + m.poolRatio.toFixed(1) + '%</strong> ｜ 殖利率 ' + m.yld.toFixed(2) + '%</span><span>支應 ' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '-') + '</span></div>' +
+            '<div class="ml-row"><span>可分配佔比 <strong>' + m.poolRatio.toFixed(1) + '%</strong> ｜ 殖利率 ' + m.yld.toFixed(2) + '%</span><span>支應 ' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + '</span></div>' +
             '<div style="display:flex; gap:8px; margin-top:6px;"><button class="btn btn-sm" style="flex:1;" onclick="loadNavRecordToForm(' + i + ')">載入檢視</button><button class="btn btn-sm" style="color:var(--rose);" onclick="removeNavRecord(' + i + ')">刪除</button></div>' +
             '</div>';
         }).join('');
