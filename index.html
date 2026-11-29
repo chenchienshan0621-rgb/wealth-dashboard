@@ -847,6 +847,7 @@
       </div>
       <p class="card-desc">輸入代號（如 00918）按查詢，自動抓市價、淨值、近一年配息與發行面額。</p>
       <datalist id="fundPresetList">
+        <option value="00917 中信特選金融">
         <option value="00918 大華優利高填息30">
         <option value="00919 群益台灣精選高息">
         <option value="00878 國泰永續高股息">
@@ -870,11 +871,26 @@
         <option value="00888 永豐台灣ESG">
         <option value="0050 元大台灣50">
         <option value="006208 富邦台50">
+        <option value="00922 國泰台灣領袖50">
+        <option value="00923 群益台ESG低碳50">
+        <option value="00935 野村臺灣新科技50">
+        <option value="009816 凱基台灣TOP50">
+        <option value="00757 統一FANG+">
+        <option value="00830 國泰費城半導體">
+        <option value="00881 國泰台灣5G+">
+        <option value="00941 中信上游半導體">
+        <option value="00679B 元大美債20年">
+        <option value="00687B 國泰20年美債">
+        <option value="00937B 群益ESG投等債20+">
         <option value="00864B 中信美國公債0-1">
         <option value="安聯台灣科技基金（共同基金）">
         <option value="野村優質基金（共同基金）">
         <option value="統一黑馬基金（共同基金）">
         <option value="摩根台灣增長基金（共同基金）">
+        <option value="復華中小精選基金（共同基金）">
+        <option value="聯博全球高收益債券基金（共同基金）">
+        <option value="貝萊德世界科技基金（共同基金）">
+        <option value="富蘭克林坦伯頓科技基金（共同基金）">
       </datalist>
 
       <div class="btn-scroll">
@@ -2348,6 +2364,8 @@
       try {
         const { symbol, bars } = await fetchSingleStockHistory(code);
         const r = analyzeStockBars(symbol, bars);
+        const cnName = await fetchTaiwanSecurityName(code);
+        r.displayName = cnName ? (r.symbol + ' ' + cnName) : r.symbol;
         latestScanResults[code] = r;
 
         if (r.momType === 'buy') momBuy++;
@@ -2364,7 +2382,7 @@
           <div class="mobile-list-card">
             <div class="ml-top">
               <div>
-                <strong style="font-size:16px; color:var(--navy);">${r.symbol}</strong>
+                <strong style="font-size:16px; color:var(--navy);">${r.displayName || r.symbol}</strong>
                 <span style="font-size:11.5px; color:var(--text-muted); margin-left:4px;">${r.date}</span>
               </div>
               <div style="text-align:right;">
@@ -2510,7 +2528,78 @@
 
 
 // --- TAB 7: 基金 / ETF 淨值組成 ---
+  const SECURITY_NAME_CACHE = {
+    '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電', '2382': '廣達',
+    '2881': '富邦金', '2882': '國泰金', '2891': '中信金', '6147': '頎邦',
+    '0050': '元大台灣50', '0051': '元大中型100', '0052': '富邦科技', '0053': '元大電子',
+    '0055': '元大MSCI金融', '0056': '元大高股息', '006208': '富邦台50', '00679B': '元大美債20年',
+    '00687B': '國泰20年美債', '00692': '富邦公司治理', '00701': '國泰股利精選30',
+    '00713': '元大台灣高息低波', '00720B': '元大投資級公司債', '00733': '富邦臺灣中小',
+    '00735': '國泰臺韓科技', '00751B': '元大AAA至A公司債', '00757': '統一FANG+',
+    '00830': '國泰費城半導體', '00850': '元大臺灣ESG永續', '00864B': '中信美國公債0-1',
+    '00878': '國泰永續高股息', '00881': '國泰台灣5G+', '00888': '永豐台灣ESG',
+    '00891': '中信關鍵半導體', '00892': '富邦台灣半導體', '00893': '國泰智能電動車',
+    '00895': '富邦未來車', '00900': '富邦特選高股息30', '00904': '新光臺灣半導體30',
+    '00905': 'FT臺灣Smart', '00907': '永豐優息存股', '00909': '國泰數位支付服務',
+    '00912': '中信臺灣智慧50', '00915': '凱基優選高股息30', '00916': '國泰全球品牌50',
+    '00917': '中信特選金融', '00918': '大華優利高填息30', '00919': '群益台灣精選高息',
+    '00921': '兆豐龍頭等權重', '00922': '國泰台灣領袖50', '00923': '群益台ESG低碳50',
+    '00927': '群益半導體收益', '00929': '復華台灣科技優息', '00930': '永豐ESG低碳高息',
+    '00932': '兆豐永續高息等權', '00934': '中信成長高股息', '00935': '野村臺灣新科技50',
+    '00936': '台新永續高息中小', '00937B': '群益ESG投等債20+', '00938': '凱基優選30',
+    '00939': '統一台灣高息動能', '00940': '元大台灣價值高息', '00941': '中信上游半導體',
+    '00943': '兆豐電子高息等權', '00944': '野村趨勢動能高息', '00946': '群益科技高息成長',
+    '00948B': '中信優息投資級債', '00950B': '凱基A級公司債', '00951': '台新日本半導體',
+    '00952': '凱基台灣AI50', '00953B': '群益優選非投等債', '00961': 'FT臺灣永續高息',
+    '00962': '台新AI優息動能', '00965': '元大航太防衛科技', '009800': '中信NASDAQ',
+    '009801': '中信美國創新科技', '009802': '富邦旗艦50', '009803': '保德信市值動能50',
+    '009804': '聯邦台精彩50', '009816': '凱基台灣TOP50'
+  };
+
+  async function fetchTaiwanSecurityName(rawCode) {
+    const code = rawCode.replace(/\.TWO?$/i, '').trim().toUpperCase();
+    if (!code) return null;
+    if (SECURITY_NAME_CACHE[code]) return SECURITY_NAME_CACHE[code];
+
+    // 1. 直接向 FinMind TaiwanStockInfo 查詢台股/ETF 官方中文名稱（支援瀏覽器 CORS）
+    try {
+      const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=' + encodeURIComponent(code);
+      const res = await fetchWithTimeout(url, 6000);
+      if (res.ok) {
+        const json = await res.json();
+        if (json && Array.isArray(json.data) && json.data.length > 0) {
+          const exact = json.data.find(r => String(r.stock_id || '').trim().toUpperCase() === code) || json.data[0];
+          const sName = String(exact.stock_name || '').trim();
+          if (sName) {
+            SECURITY_NAME_CACHE[code] = sName;
+            return sName;
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. 備援：向 Yahoo Finance chart meta 查詢標的名
+    for (const sym of [code + '.TW', code + '.TWO']) {
+      try {
+        const targetUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=5d&interval=1d';
+        const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), 5500);
+        const w = await r.json();
+        const j = JSON.parse(w.contents);
+        const meta = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta;
+        if (meta && (meta.shortName || meta.longName)) {
+          const yName = String(meta.shortName || meta.longName).replace(/\.TWO?$/i, '').trim();
+          if (yName && yName.toUpperCase() !== code) {
+            SECURITY_NAME_CACHE[code] = yName;
+            return yName;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
   const ETF_META_DB = {
+    '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50 },
     '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05 },
     '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16 },
     '00878': { name: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60 },
@@ -2534,14 +2623,29 @@
     '00888': { name: '00888 永豐台灣ESG', par: 15.00, inc: 0.40, cap: 0.60, mkt: 16.00, div: 0.80 },
     '0050':  { name: '0050 元大台灣50', par: 36.98, inc: 2.10, cap: 53.77, mkt: 92.85, div: 2.50 },
     '006208':{ name: '006208 富邦台50', par: 30.00, inc: 2.40, cap: 81.60, mkt: 114.00, div: 2.80 },
+    '00922': { name: '00922 國泰台灣領袖50', par: 15.00, inc: 0.60, cap: 6.40, mkt: 22.00, div: 1.10 },
+    '00923': { name: '00923 群益台ESG低碳50', par: 15.00, inc: 0.55, cap: 6.45, mkt: 22.00, div: 1.15 },
+    '00935': { name: '00935 野村臺灣新科技50', par: 15.00, inc: 0.50, cap: 6.50, mkt: 22.00, div: 1.20 },
+    '009816':{ name: '009816 凱基台灣TOP50', par: 10.00, inc: 0.10, cap: 0.40, mkt: 10.50, div: 0.00 },
+    '00757': { name: '00757 統一FANG+', par: 20.00, inc: 0.00, cap: 75.00, mkt: 95.00, div: 0.00 },
+    '00830': { name: '00830 國泰費城半導體', par: 15.00, inc: 0.40, cap: 32.60, mkt: 48.00, div: 1.00 },
+    '00881': { name: '00881 國泰台灣5G+', par: 15.00, inc: 0.65, cap: 8.35, mkt: 24.00, div: 1.40 },
+    '00941': { name: '00941 中信上游半導體', par: 15.00, inc: 0.10, cap: 1.90, mkt: 17.00, div: 0.00 },
+    '00679B':{ name: '00679B 元大美債20年', par: 40.00, inc: 0.35, cap: -10.35, mkt: 30.00, div: 1.35 },
+    '00687B':{ name: '00687B 國泰20年美債', par: 40.00, inc: 0.38, cap: -9.38, mkt: 31.00, div: 1.40 },
+    '00937B':{ name: '00937B 群益ESG投等債20+', par: 15.00, inc: 0.12, cap: 0.88, mkt: 16.00, div: 0.96 },
     '00864B':{ name: '00864B 中信美國公債0-1', par: 40.00, inc: 0.15, cap: 5.85, mkt: 46.00, div: 1.85 }
   };
 
   const MUTUAL_FUND_DB = {
-    '安聯台灣科技': { name: '安聯台灣科技基金（共同基金）', par: 10.00, inc: 1.50, cap: 165.00, mkt: 176.50, div: 0 },
-    '野村優質':     { name: '野村優質基金（共同基金）', par: 10.00, inc: 1.20, cap: 138.80, mkt: 150.00, div: 0 },
-    '統一黑馬':     { name: '統一黑馬基金（共同基金）', par: 10.00, inc: 1.10, cap: 142.90, mkt: 154.00, div: 0 },
-    '摩根台灣增長': { name: '摩根台灣增長基金（共同基金）', par: 10.00, inc: 0.90, cap: 98.10, mkt: 109.00, div: 0 }
+    '安聯':   { name: '安聯台灣科技基金（共同基金）', par: 10.00, inc: 1.50, cap: 165.00, mkt: 176.50, div: 0 },
+    '野村':   { name: '野村優質基金（共同基金）', par: 10.00, inc: 1.20, cap: 138.80, mkt: 150.00, div: 0 },
+    '統一':   { name: '統一黑馬基金（共同基金）', par: 10.00, inc: 1.10, cap: 142.90, mkt: 154.00, div: 0 },
+    '摩根':   { name: '摩根台灣增長基金（共同基金）', par: 10.00, inc: 0.90, cap: 98.10, mkt: 109.00, div: 0 },
+    '復華':   { name: '復華中小精選基金（共同基金）', par: 10.00, inc: 0.80, cap: 112.20, mkt: 123.00, div: 0 },
+    '聯博':   { name: '聯博全球高收益債券基金（共同基金）', par: 10.00, inc: 0.45, cap: -1.25, mkt: 9.20, div: 0.65 },
+    '貝萊德': { name: '貝萊德世界科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 74.80, mkt: 85.00, div: 0 },
+    '富蘭克林':{ name: '富蘭克林坦伯頓科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 42.80, mkt: 53.00, div: 0 }
   };
 
   function navStoreGet(k) {
@@ -2629,7 +2733,6 @@
       const json = await res.json();
       if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
 
-      // 依除息交易日去重，避免同一期公告與除息多筆列重複加總
       const byExDate = {};
       json.data.forEach(r => {
         const exDate = (r.CashExDividendTradingDate || '').trim();
@@ -2646,7 +2749,6 @@
       let recentDates = dates.filter(d => d >= cutoff);
       if (recentDates.length === 0) recentDates = dates.slice(-4);
 
-      // 判斷配息頻率（月配最多取近12次，季配/半年配最多取近4次）
       let isMonthly = false;
       if (recentDates.length >= 2) {
         const d1 = new Date(recentDates[recentDates.length - 2]);
@@ -2679,10 +2781,12 @@
       });
       if (mfHit) {
         setNavPreset(mfHit.name, mfHit.par, mfHit.inc, mfHit.cap, mfHit.mkt, mfHit.div);
-        msg.textContent = '✅ 已載入共同基金基準結構（公告淨值請依投信當日公告微調）。';
+        msg.textContent = '✅ 已載入「' + mfHit.name + '」基準結構（公告淨值請依投信當日公告微調）。';
         msg.style.color = 'var(--emerald)';
       } else {
-        msg.textContent = 'ℹ️ 共同基金無公開即時股價 API，請直接填入投信公告淨值與平準金數值。';
+        const displayFundName = raw.includes('基金') ? raw : (raw + '（共同基金）');
+        document.getElementById('navTicker').value = displayFundName;
+        msg.textContent = 'ℹ️ 已套用基金名稱「' + displayFundName + '」，請依投信官網公告填入當日淨值與平準金數值。';
         msg.style.color = 'var(--amber)';
         updateTabNAV();
       }
@@ -2696,7 +2800,7 @@
     let cap = meta ? meta.cap : 0.00;
     let mkt = meta ? meta.mkt : 15.50;
     let div = meta ? meta.div : 1.00;
-    let fullName = meta ? meta.name : code;
+    let fullName = meta ? meta.name : (SECURITY_NAME_CACHE[code] ? (code + ' ' + SECURITY_NAME_CACHE[code]) : code);
 
     document.getElementById('navTicker').value = fullName;
     document.getElementById('navPar').value = par.toFixed(2);
@@ -2707,14 +2811,24 @@
     updateTabNAV();
 
     btn.disabled = true;
-    msg.textContent = '⏳ 正在連線抓取 ' + code + ' 最新市價、官方淨值與近一年配息...';
+    msg.textContent = '⏳ 正在連線查詢 ' + code + ' 中文名稱、最新市價、官方淨值與近一年配息...';
     msg.style.color = 'var(--primary)';
 
-    const [histRes, etfRt, annDiv] = await Promise.allSettled([
+    const [nameRes, histRes, etfRt, annDiv] = await Promise.allSettled([
+      fetchTaiwanSecurityName(code),
       fetchSingleStockHistory(code),
       fetchTwseEtfRealtime(code),
       fetchFinMindAnnualDividend(code)
     ]);
+
+    let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+    if (etfRt.status === 'fulfilled' && etfRt.value && etfRt.value.name) {
+      resolvedCn = etfRt.value.name;
+    }
+    if (resolvedCn && !meta) {
+      fullName = code + ' ' + resolvedCn;
+      document.getElementById('navTicker').value = fullName;
+    }
 
     let gotLivePrice = false;
     let gotLiveNav = false;
@@ -2728,10 +2842,6 @@
     }
 
     if (etfRt.status === 'fulfilled' && etfRt.value) {
-      if (etfRt.value.name && !meta) {
-        fullName = code + ' ' + etfRt.value.name;
-        document.getElementById('navTicker').value = fullName;
-      }
       if (etfRt.value.mkt) {
         mkt = etfRt.value.mkt;
         gotLivePrice = true;
@@ -2743,7 +2853,6 @@
       }
     }
 
-    // 若官方即時淨值受跨網域限制未取得，依最新收盤市價同步推算資本損益平準金，避免出現假性高溢價
     if (!gotLiveNav && gotLivePrice) {
       cap = +(mkt - par - inc).toFixed(2);
     }
@@ -2765,7 +2874,7 @@
         : '（已依市價對齊推算淨值，可於下方輸入官網公告淨值微調）';
       msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + navNote + '、近一年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
       msg.style.color = 'var(--emerald)';
-    } else if (meta) {
+    } else if (meta || resolvedCn) {
       msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（目前無法連線外部即時報價，可手動微調市價）。';
       msg.style.color = 'var(--emerald)';
     } else {
@@ -2874,12 +2983,22 @@
     renderNavRecords();
   }
 
+  function enrichTickerLabel(t) {
+    const clean = String(t || '').trim().toUpperCase();
+    if (/^(00\d{3,4}[A-Z]?|\d{4,6})$/.test(clean) && SECURITY_NAME_CACHE[clean]) {
+      return clean + ' ' + SECURITY_NAME_CACHE[clean];
+    }
+    return t;
+  }
+
   function getNavRecords() {
     const saved = navStoreGet('wealth_nav_records');
     if (saved) {
       try {
         const arr = JSON.parse(saved);
-        if (Array.isArray(arr) && arr.length > 0) return arr;
+        if (Array.isArray(arr) && arr.length > 0) {
+          return arr.map(it => ({ ...it, ticker: enrichTickerLabel(it.ticker) }));
+        }
       } catch (e) {}
     }
     return [
@@ -2891,14 +3010,25 @@
   }
 
   function saveNavRecord() {
-    const ticker = document.getElementById('navTicker').value.trim() || '未命名基金';
+    const rawTicker = document.getElementById('navTicker').value.trim() || '未命名基金';
+    const ticker = enrichTickerLabel(rawTicker);
     const par = parseFloat(document.getElementById('navPar').value) || 0;
     const inc = parseFloat(document.getElementById('navIncomeEq').value) || 0;
     const cap = parseFloat(document.getElementById('navCapEq').value) || 0;
     const mkt = parseFloat(document.getElementById('navMarketPrice').value) || 0;
     const div = parseFloat(document.getElementById('navEstDiv').value) || 0;
 
-    const list = getNavRecords().filter(item => item.ticker !== ticker);
+    const newCodeMatch = ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    const newCode = newCodeMatch ? newCodeMatch[1].toUpperCase() : null;
+
+    const list = getNavRecords().filter(item => {
+      if (item.ticker === ticker) return false;
+      if (newCode) {
+        const oldMatch = item.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+        if (oldMatch && oldMatch[1].toUpperCase() === newCode) return false;
+      }
+      return true;
+    });
     list.unshift({ ticker, par, inc, cap, mkt, div });
     navStoreSet('wealth_nav_records', JSON.stringify(list.slice(0, 20)));
     renderNavRecords();
