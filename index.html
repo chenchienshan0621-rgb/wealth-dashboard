@@ -1022,12 +1022,38 @@
     </div>
 
     <div class="card">
-      <div class="card-head">
+      <div class="card-head" style="flex-wrap:wrap; gap:8px;">
         <h2>多檔基金 / ETF 淨值結構比較表</h2>
-        <div style="display:flex; gap:6px;"><button class="btn btn-primary btn-sm" id="btnRefreshAllNav" onclick="refreshAllNavRecords()">🔄 更新全表</button><button class="btn btn-sm" onclick="clearNavRecords()">清空</button></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="btnRefreshAllNav" onclick="refreshAllNavRecords()">🔄 一次更新全部基金</button>
+          <button class="btn btn-sm" onclick="loadAllBuiltInFunds()">📥 載入全部清單</button>
+          <button class="btn btn-sm" onclick="clearNavRecords()">清空</button>
+        </div>
       </div>
+      <p class="card-desc" style="margin-bottom:8px;">↔️ 支援手機橫式瀏覽與左右滑動檢視完整 13 欄比較表（首欄已鎖定基金名稱）。</p>
       <div id="navAvgBenchmarkBanner" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:8px 10px; font-size:12px; color:#1e40af; margin-bottom:10px; line-height:1.45;"></div>
-      <div id="navCompareContainer"></div>
+      <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:10px;">
+        <table style="min-width:1080px; width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr style="background:#f8fafc;">
+              <th style="position:sticky; left:0; z-index:3; background:#f8fafc; min-width:138px; text-align:left; padding:8px; border-bottom:1px solid var(--border); box-shadow:2px 0 5px rgba(15,23,42,0.06);">基金 / ETF 名稱</th>
+              <th style="padding:8px; text-align:center; border-bottom:1px solid var(--border);">配息頻率 / 月份</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">總市值 (規模)</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">市價 / 淨值</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">折溢價</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">① 面額</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">② 收益平準金</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">③ 資本損益平準金</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">可分配佔比</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">預估殖利率 / 支應年數</th>
+              <th style="padding:8px; text-align:right; border-bottom:1px solid var(--border);">基準化支應年數</th>
+              <th style="padding:8px; text-align:left; border-bottom:1px solid var(--border);">配息結構判定</th>
+              <th style="padding:8px; text-align:center; border-bottom:1px solid var(--border);">操作</th>
+            </tr>
+          </thead>
+          <tbody id="navCompareBody"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 </main>
@@ -2800,16 +2826,16 @@
     }
   }
 
-  async function fetchTwseEtfRealtime(code) {
+  async function fetchAllTwseEtfsMap() {
     const targetUrl = 'https://mis.twse.com.tw/stock/data/all_etf.txt';
     const loaders = [
       async () => {
-        const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), 6500);
+        const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), 7000);
         const w = await r.json();
         return JSON.parse(w.contents);
       },
       async () => {
-        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), 6500);
+        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), 7000);
         return await r.json();
       }
     ];
@@ -2817,11 +2843,13 @@
       try {
         const json = await loader();
         if (json && Array.isArray(json.a)) {
-          const hit = json.a.find(item => String(item.a || '').trim().toUpperCase() === code);
-          if (hit) {
-            const mkt = parseFloat(hit.e);
-            const nav = parseFloat(hit.f);
-            const rawUnits = parseFloat(String(hit.c || '').replace(/,/g, ''));
+          const map = {};
+          json.a.forEach(item => {
+            const c = String(item.a || '').trim().toUpperCase();
+            if (!c) return;
+            const mkt = parseFloat(item.e);
+            const nav = parseFloat(item.f);
+            const rawUnits = parseFloat(String(item.c || '').replace(/,/g, ''));
             let estAum = null;
             const refP = (!isNaN(mkt) && mkt > 0) ? mkt : ((!isNaN(nav) && nav > 0) ? nav : 0);
             if (!isNaN(rawUnits) && rawUnits > 0 && refP > 0) {
@@ -2830,17 +2858,23 @@
               if (aumExact >= 0.5 && aumExact <= 30000) estAum = +aumExact.toFixed(1);
               else if (aumThousand >= 0.5 && aumThousand <= 30000) estAum = +aumThousand.toFixed(1);
             }
-            return {
-              name: String(hit.b || '').trim(),
+            map[c] = {
+              name: String(item.b || '').trim(),
               mkt: !isNaN(mkt) && mkt > 0 ? mkt : null,
               nav: !isNaN(nav) && nav > 0 ? nav : null,
               aum: estAum
             };
-          }
+          });
+          return map;
         }
       } catch (e) {}
     }
-    return null;
+    return {};
+  }
+
+  async function fetchTwseEtfRealtime(code) {
+    const map = await fetchAllTwseEtfsMap();
+    return map[code] || null;
   }
 
   async function fetchFinMindAnnualDividend(code) {
@@ -3203,6 +3237,24 @@
     return t;
   }
 
+  function getDefaultTrackedPortfolio() {
+    const defaultCodes = ['00406A', '00984A', '00891', '00892', '00917', '00927', '00918', '00919', '00878', '0056'];
+    return defaultCodes.map(c => {
+      const meta = ETF_META_DB[c];
+      return {
+        ticker: meta.name,
+        par: meta.par,
+        inc: meta.inc,
+        cap: meta.cap,
+        mkt: meta.mkt,
+        div: meta.div,
+        aum: meta.aum,
+        freq: meta.freq,
+        months: meta.months
+      };
+    });
+  }
+
   function getNavRecords() {
     const saved = navStoreGet('wealth_nav_records');
     if (saved) {
@@ -3241,12 +3293,62 @@
         }
       } catch (e) {}
     }
-    return [
-      { ticker: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05, aum: 620.0, freq: '季配', months: '3、6、9、12月' },
-      { ticker: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16, aum: 2850.0, freq: '季配', months: '3、6、9、12月' },
-      { ticker: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60, aum: 3520.0, freq: '季配', months: '2、5、8、11月' },
-      { ticker: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20, aum: 3450.0, freq: '季配', months: '1、4、7、10月' }
-    ];
+    return getDefaultTrackedPortfolio();
+  }
+
+  function loadAllBuiltInFunds() {
+    const existing = getNavRecords();
+    const seen = new Set();
+    const merged = [];
+
+    existing.forEach(it => {
+      const mCode = it.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+      const key = mCode ? mCode[1].toUpperCase() : it.ticker;
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(it);
+      }
+    });
+
+    Object.keys(ETF_META_DB).forEach(code => {
+      if (!seen.has(code)) {
+        seen.add(code);
+        const m = ETF_META_DB[code];
+        merged.push({
+          ticker: m.name,
+          par: m.par,
+          inc: m.inc,
+          cap: m.cap,
+          mkt: m.mkt,
+          div: m.div,
+          aum: m.aum,
+          freq: m.freq,
+          months: m.months
+        });
+      }
+    });
+
+    Object.keys(MUTUAL_FUND_DB).forEach(k => {
+      const mf = MUTUAL_FUND_DB[k];
+      if (!seen.has(mf.name)) {
+        seen.add(mf.name);
+        merged.push({
+          ticker: mf.name,
+          par: mf.par,
+          inc: mf.inc,
+          cap: mf.cap,
+          mkt: mf.mkt,
+          div: mf.div,
+          aum: mf.aum,
+          freq: mf.freq,
+          months: mf.months
+        });
+      }
+    });
+
+    navStoreSet('wealth_nav_records', JSON.stringify(merged));
+    updateTabNAV();
+    refreshAllNavRecords();
   }
 
   function saveNavRecord() {
@@ -3273,7 +3375,7 @@
       return true;
     });
     list.unshift({ ticker, par, inc, cap, mkt, div, aum, freq, months });
-    navStoreSet('wealth_nav_records', JSON.stringify(list.slice(0, 20)));
+    navStoreSet('wealth_nav_records', JSON.stringify(list.slice(0, 60)));
     renderNavRecords();
   }
 
@@ -3320,8 +3422,8 @@
   function renderNavRecords() {
     const list = getNavRecords();
     const tbody = document.getElementById('navCompareBody');
-    const mobBox = document.getElementById('navCompareContainer');
     const banner = document.getElementById('navAvgBenchmarkBanner');
+    const isMobView = !!document.querySelector('.bottom-nav');
 
     const enriched = list.map((it, origIdx) => {
       const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
@@ -3335,7 +3437,6 @@
       : 0;
     const totalAumSum = enriched.reduce((acc, x) => acc + x.aum, 0);
 
-    // 統計全表覆蓋的除息月份（1～12月）
     const coveredMonths = new Set();
     divPayers.forEach(x => {
       const f = x.it.freq || '';
@@ -3381,7 +3482,7 @@
       if (enriched.length > 0) {
         const topItem = rankedByStd[0];
         banner.style.display = 'block';
-        banner.innerHTML = '📊 <strong>全表基準平均殖利率：' + avgYield.toFixed(2) + '%</strong>（共 ' + divPayers.length + ' 檔配息標的）' +
+        banner.innerHTML = '📊 <strong>全表基準平均殖利率：' + avgYield.toFixed(2) + '%</strong>（共 ' + divPayers.length + ' 檔配息 / 總計 ' + enriched.length + ' 檔）' +
           (totalAumSum > 0 ? ' ｜ 合計總市值：<strong>$' + fmtDec(totalAumSum, 1) + ' 億元</strong>' : '') +
           (topItem ? ' ｜ 水庫厚度第 1 名：<strong>' + topItem.it.ticker + '</strong>（按均殖利率可支應 <strong>' + topItem.stdYears.toFixed(2) + ' 年</strong>）' : '') +
           monthCoverageHtml;
@@ -3392,7 +3493,7 @@
 
     if (tbody) {
       if (enriched.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:#94a3b8;">尚無儲存的基金/ETF 淨值紀錄</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:#94a3b8; padding:16px;">尚無儲存的基金/ETF 淨值紀錄</td></tr>';
       } else {
         tbody.innerHTML = enriched.map(x => {
           const it = x.it;
@@ -3414,52 +3515,28 @@
               '<br><span style="font-size:11px; color:#64748b;">按均 ' + avgYield.toFixed(2) + '% 算</span>';
           }
 
+          const stickyTdStyle = isMobView
+            ? ' style="position:sticky; left:0; z-index:2; background:#ffffff; text-align:left; padding:8px; border-bottom:1px solid var(--border); box-shadow:2px 0 5px rgba(15,23,42,0.06);"'
+            : '';
+          const tdStyle = isMobView ? ' style="padding:8px; text-align:right; border-bottom:1px solid var(--border);"' : '';
+          const tdCenter = isMobView ? ' style="padding:8px; text-align:center; border-bottom:1px solid var(--border);"' : ' style="text-align:center;"';
+          const tdLeft = isMobView ? ' style="padding:8px; text-align:left; border-bottom:1px solid var(--border);"' : ' style="text-align:left;"';
+
           return '<tr>' +
-            '<td><strong>' + it.ticker + '</strong></td>' +
-            '<td style="text-align:center;">' + formatFreqBadge(it.freq, it.months) + '</td>' +
-            '<td>' + formatAumBadge(x.aum) + '</td>' +
-            '<td>$' + fmtDec(it.mkt, 2) + ' / <strong>$' + fmtDec(m.totalNav, 2) + '</strong></td>' +
-            '<td class="' + premCls + '">' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</td>' +
-            '<td>$' + fmtDec(it.par, 2) + '</td>' +
-            '<td class="pos">$' + fmtDec(it.inc, 2) + '</td>' +
-            '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</td>' +
-            '<td><strong>' + m.poolRatio.toFixed(1) + '%</strong></td>' +
-            '<td><strong>' + m.yld.toFixed(2) + '%</strong> (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')' + yieldDiffHtml + '</td>' +
-            '<td>' + stdCellHtml + '</td>' +
-            '<td style="text-align:left;"><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></td>' +
-            '<td style="text-align:center;"><button class="btn" style="padding:3px 7px; font-size:11px;" onclick="loadNavRecordToForm(' + i + ')">載入</button> <button class="btn" style="padding:3px 7px; font-size:11px; color:var(--rose);" onclick="removeNavRecord(' + i + ')">✕</button></td>' +
+            '<td' + stickyTdStyle + '><strong>' + it.ticker + '</strong></td>' +
+            '<td' + tdCenter + '>' + formatFreqBadge(it.freq, it.months) + '</td>' +
+            '<td' + tdStyle + '>' + formatAumBadge(x.aum) + '</td>' +
+            '<td' + tdStyle + '>$' + fmtDec(it.mkt, 2) + ' / <strong>$' + fmtDec(m.totalNav, 2) + '</strong></td>' +
+            '<td class="' + premCls + '"' + tdStyle + '>' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</td>' +
+            '<td' + tdStyle + '>$' + fmtDec(it.par, 2) + '</td>' +
+            '<td class="pos"' + tdStyle + '>$' + fmtDec(it.inc, 2) + '</td>' +
+            '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '"' + tdStyle + '>$' + fmtDec(it.cap, 2) + '</td>' +
+            '<td' + tdStyle + '><strong>' + m.poolRatio.toFixed(1) + '%</strong></td>' +
+            '<td' + tdStyle + '><strong>' + m.yld.toFixed(2) + '%</strong> (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')' + yieldDiffHtml + '</td>' +
+            '<td' + tdStyle + '>' + stdCellHtml + '</td>' +
+            '<td' + tdLeft + '><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></td>' +
+            '<td' + tdCenter + '><button class="btn" style="padding:3px 7px; font-size:11px;" onclick="loadNavRecordToForm(' + i + ')">載入</button> <button class="btn" style="padding:3px 7px; font-size:11px; color:var(--rose);" onclick="removeNavRecord(' + i + ')">✕</button></td>' +
             '</tr>';
-        }).join('');
-      }
-    }
-
-    if (mobBox) {
-      if (enriched.length === 0) {
-        mobBox.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:14px; font-size:13px;">尚無儲存的淨值紀錄</div>';
-      } else {
-        mobBox.innerHTML = enriched.map(x => {
-          const it = x.it;
-          const m = x.m;
-          const i = x.origIdx;
-          const badgeCls = m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red');
-          const stdText = isFinite(x.stdYears)
-            ? '<strong style="color:var(--primary);">' + x.stdYears.toFixed(2) + ' 年</strong>' + (x.stdRank ? ' (#' + x.stdRank + ')' : '')
-            : '-';
-          const diffText = (m.yld > 0 && avgYield > 0)
-            ? '<strong class="' + (x.yieldDiff >= 0 ? 'pos' : '') + '">' + (x.yieldDiff >= 0 ? '+' : '') + x.yieldDiff.toFixed(2) + '%</strong>'
-            : '-';
-          const aumMobStr = x.aum > 0 ? ('<strong>$' + fmtDec(x.aum, 1) + ' 億</strong>') : '-';
-
-          return '<div class="mobile-list-card">' +
-            '<div class="ml-top"><strong>' + it.ticker + '</strong><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></div>' +
-            '<div class="ml-row"><span>配息頻率: <strong>' + (it.freq || '季配') + '</strong></span><span>除息月份: <strong>' + (it.months || '-') + '</strong></span></div>' +
-            '<div class="ml-row"><span>總市值 (規模): ' + aumMobStr + '</span><span>折溢價: <strong>' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</strong></span></div>' +
-            '<div class="ml-row"><span>市價 $' + fmtDec(it.mkt, 2) + ' / 淨值 <strong>$' + fmtDec(m.totalNav, 2) + '</strong></span><span>可分配佔比 <strong>' + m.poolRatio.toFixed(1) + '%</strong></span></div>' +
-            '<div class="ml-row"><span>面額 $' + fmtDec(it.par, 2) + ' ｜ 收益平準 $' + fmtDec(it.inc, 2) + '</span><span>資本損益 <strong class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</strong></span></div>' +
-            '<div class="ml-row"><span>殖利率 <strong>' + m.yld.toFixed(2) + '%</strong> (原始 ' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')</span><span>較均差: ' + diffText + '</span></div>' +
-            '<div class="ml-row"><span>基準化支應 (按均 ' + avgYield.toFixed(2) + '%):</span><span>' + stdText + '</span></div>' +
-            '<div style="display:flex; gap:8px; margin-top:6px;"><button class="btn btn-sm" style="flex:1;" onclick="loadNavRecordToForm(' + i + ')">載入檢視</button><button class="btn btn-sm" style="color:var(--rose);" onclick="removeNavRecord(' + i + ')">刪除</button></div>' +
-            '</div>';
         }).join('');
       }
     }
@@ -3475,92 +3552,128 @@
 
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ 正在更新全表...';
+      btn.textContent = '⏳ 更新中 (0/' + list.length + ')';
     }
     if (banner) {
       banner.style.display = 'block';
-      banner.innerHTML = '⏳ <strong>正在連線更新比較表中全部 ' + list.length + ' 檔標的之最新市價、淨值、配息與除息月份...</strong>';
+      banner.innerHTML = '⏳ <strong>正在一次連線更新全部 ' + list.length + ' 檔基金 / ETF 之最新市價、淨值、總市值與除息月份...</strong>';
     }
 
     const curTickerRaw = document.getElementById('navTicker').value.trim();
     const curCodeMatch = curTickerRaw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
     const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
 
-    for (let idx = 0; idx < list.length; idx++) {
-      const item = list[idx];
-      const mCode = item.ticker.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
-      if (!mCode) continue;
+    // 1. 單次抓取證交所全部 ETF 即時清單，避免迴圈內重複請求被代理伺服器限流
+    const twseEtfMap = await fetchAllTwseEtfsMap();
+    let doneCount = 0;
 
-      const code = mCode[1].toUpperCase();
-      const meta = ETF_META_DB[code];
-      if (meta && item.par === 15.00 && meta.par !== 15.00) {
-        item.par = meta.par;
-      }
+    // 2. 分批並行更新每一檔（每批 4 檔同步發出）
+    const batchSize = 4;
+    for (let start = 0; start < list.length; start += batchSize) {
+      const slice = list.slice(start, start + batchSize);
+      await Promise.allSettled(slice.map(async (item) => {
+        const mCode = item.ticker.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
 
-      const [nameRes, histRes, etfRt, annDiv] = await Promise.allSettled([
-        fetchTaiwanSecurityName(code),
-        fetchSingleStockHistory(code),
-        fetchTwseEtfRealtime(code),
-        fetchFinMindAnnualDividend(code)
-      ]);
+        // 若為共同基金（無股票代號），同步最新共同基金基準資料
+        if (!mCode) {
+          for (const k of Object.keys(MUTUAL_FUND_DB)) {
+            if (item.ticker.includes(k)) {
+              const mf = MUTUAL_FUND_DB[k];
+              item.ticker = mf.name;
+              item.par = mf.par;
+              item.inc = mf.inc;
+              item.cap = mf.cap;
+              item.mkt = mf.mkt;
+              item.div = mf.div;
+              item.aum = mf.aum;
+              item.freq = mf.freq;
+              item.months = mf.months;
+              break;
+            }
+          }
+          doneCount++;
+          return;
+        }
 
-      let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
-      if (etfRt.status === 'fulfilled' && etfRt.value && etfRt.value.name) {
-        resolvedCn = etfRt.value.name;
-      }
-      if (resolvedCn) {
-        item.ticker = code + ' ' + resolvedCn;
-      }
+        const code = mCode[1].toUpperCase();
+        const meta = ETF_META_DB[code];
+        if (meta) {
+          item.par = meta.par;
+          if (!item.aum || item.aum <= 0) item.aum = meta.aum;
+        } else {
+          item.par = inferDefaultPar(code, item.mkt);
+        }
 
-      let gotLivePrice = false;
-      let gotLiveNav = false;
+        const [nameRes, histRes, annDiv] = await Promise.allSettled([
+          fetchTaiwanSecurityName(code),
+          fetchSingleStockHistory(code),
+          fetchFinMindAnnualDividend(code)
+        ]);
 
-      if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
-        item.mkt = histRes.value.bars[histRes.value.bars.length - 1].close;
-        gotLivePrice = true;
-      }
+        const etfRt = twseEtfMap[code] || null;
+        let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+        if (etfRt && etfRt.name) resolvedCn = etfRt.name;
+        if (resolvedCn) {
+          item.ticker = code + ' ' + resolvedCn;
+        }
 
-      if (etfRt.status === 'fulfilled' && etfRt.value) {
-        if (etfRt.value.mkt) {
-          item.mkt = etfRt.value.mkt;
+        let gotLivePrice = false;
+        let gotLiveNav = false;
+
+        if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
+          item.mkt = histRes.value.bars[histRes.value.bars.length - 1].close;
           gotLivePrice = true;
         }
-        if (etfRt.value.nav) {
-          item.cap = +(etfRt.value.nav - item.par - item.inc).toFixed(2);
-          gotLiveNav = true;
-        }
-        if (etfRt.value.aum) {
-          item.aum = etfRt.value.aum;
-        }
-      }
 
-      if (!gotLiveNav && gotLivePrice) {
-        item.cap = +(item.mkt - item.par - item.inc).toFixed(2);
-      }
+        if (etfRt) {
+          if (etfRt.mkt) {
+            item.mkt = etfRt.mkt;
+            gotLivePrice = true;
+          }
+          if (etfRt.nav) {
+            item.cap = +(etfRt.nav - item.par - item.inc).toFixed(2);
+            gotLiveNav = true;
+          }
+          if (etfRt.aum) {
+            item.aum = etfRt.aum;
+          }
+        }
 
-      if (annDiv.status === 'fulfilled' && annDiv.value) {
-        item.div = annDiv.value.totalCash;
-        if (annDiv.value.freq) item.freq = annDiv.value.freq;
-        if (annDiv.value.months) item.months = annDiv.value.months;
-      }
+        if (!gotLiveNav && gotLivePrice) {
+          item.cap = +(item.mkt - item.par - item.inc).toFixed(2);
+        }
 
-      if (curCode && curCode === code) {
-        document.getElementById('navTicker').value = item.ticker;
-        document.getElementById('navPar').value = item.par.toFixed(2);
-        document.getElementById('navIncomeEq').value = item.inc.toFixed(2);
-        document.getElementById('navCapEq').value = item.cap.toFixed(2);
-        document.getElementById('navMarketPrice').value = item.mkt.toFixed(2);
-        document.getElementById('navEstDiv').value = item.div.toFixed(2);
-        if (document.getElementById('navAum') && item.aum) {
-          document.getElementById('navAum').value = item.aum.toFixed(1);
+        if (annDiv.status === 'fulfilled' && annDiv.value) {
+          item.div = annDiv.value.totalCash;
+          if (annDiv.value.freq) item.freq = annDiv.value.freq;
+          if (annDiv.value.months) item.months = annDiv.value.months;
         }
-        if (document.getElementById('navDivFreq') && item.freq) {
-          document.getElementById('navDivFreq').value = item.freq;
+
+        if (curCode && curCode === code) {
+          document.getElementById('navTicker').value = item.ticker;
+          document.getElementById('navPar').value = item.par.toFixed(2);
+          document.getElementById('navIncomeEq').value = item.inc.toFixed(2);
+          document.getElementById('navCapEq').value = item.cap.toFixed(2);
+          document.getElementById('navMarketPrice').value = item.mkt.toFixed(2);
+          document.getElementById('navEstDiv').value = item.div.toFixed(2);
+          if (document.getElementById('navAum') && item.aum) {
+            document.getElementById('navAum').value = item.aum.toFixed(1);
+          }
+          if (document.getElementById('navDivFreq') && item.freq) {
+            document.getElementById('navDivFreq').value = item.freq;
+          }
+          if (document.getElementById('navDivMonths') && item.months) {
+            document.getElementById('navDivMonths').value = item.months;
+          }
         }
-        if (document.getElementById('navDivMonths') && item.months) {
-          document.getElementById('navDivMonths').value = item.months;
-        }
+        doneCount++;
+      }));
+
+      if (btn) {
+        btn.textContent = '⏳ 更新中 (' + doneCount + '/' + list.length + ')';
       }
+      navStoreSet('wealth_nav_records', JSON.stringify(list));
+      renderNavRecords();
     }
 
     navStoreSet('wealth_nav_records', JSON.stringify(list));
@@ -3569,7 +3682,7 @@
 
     if (btn) {
       btn.disabled = false;
-      btn.textContent = btn.classList.contains('btn-sm') ? '🔄 更新全表' : '🔄 一鍵更新全表最新數據';
+      btn.textContent = btn.classList.contains('btn-sm') ? '🔄 一次更新全部基金' : '🔄 一次更新全部基金最新數據';
     }
   }
 
