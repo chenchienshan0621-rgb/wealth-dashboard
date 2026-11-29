@@ -2527,7 +2527,7 @@
     '00900': { name: '00900 富邦特選高股息30', par: 15.00, inc: 0.40, cap: -0.90, mkt: 14.50, div: 1.10 },
     '00891': { name: '00891 中信關鍵半導體', par: 15.00, inc: 0.60, cap: 2.40, mkt: 18.00, div: 1.20 },
     '00892': { name: '00892 富邦台灣半導體', par: 15.00, inc: 0.45, cap: 2.05, mkt: 17.50, div: 0.90 },
-    '00927': { name: '00927 群益半導體收益', par: 15.00, inc: 0.58, cap: 2.92, mkt: 18.50, div: 1.28 },
+    '00927': { name: '00927 群益半導體收益', par: 15.00, inc: 0.85, cap: 12.55, mkt: 28.40, div: 1.92 },
     '00930': { name: '00930 永豐ESG低碳高息', par: 15.00, inc: 0.52, cap: 3.48, mkt: 19.00, div: 1.36 },
     '00932': { name: '00932 兆豐永續高息等權', par: 15.00, inc: 0.48, cap: 1.52, mkt: 17.00, div: 1.12 },
     '00907': { name: '00907 永豐優息存股', par: 15.00, inc: 0.55, cap: 0.65, mkt: 16.20, div: 0.92 },
@@ -2622,20 +2622,43 @@
 
   async function fetchFinMindAnnualDividend(code) {
     try {
-      const start2y = getPastDateStr(420);
+      const start2y = getPastDateStr(450);
       const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividend&data_id=' + encodeURIComponent(code) + '&start_date=' + start2y;
       const res = await fetchWithTimeout(url, 6500);
       if (!res.ok) return null;
       const json = await res.json();
       if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
 
-      const cutoff = getPastDateStr(365);
-      const recent = json.data.filter(r => (r.CashExDividendTradingDate || r.date || '') >= cutoff);
-      const rows = recent.length > 0 ? recent : json.data.slice(-4);
-      let totalCash = 0;
-      rows.forEach(r => {
-        totalCash += (Number(r.CashEarningsDistribution) || 0) + (Number(r.CashStatutorySurplus) || 0);
+      // 依除息交易日去重，避免同一期公告與除息多筆列重複加總
+      const byExDate = {};
+      json.data.forEach(r => {
+        const exDate = (r.CashExDividendTradingDate || '').trim();
+        const cash = (Number(r.CashEarningsDistribution) || 0) + (Number(r.CashStatutorySurplus) || 0);
+        if (exDate && cash > 0) {
+          byExDate[exDate] = cash;
+        }
       });
+
+      const dates = Object.keys(byExDate).sort();
+      if (dates.length === 0) return null;
+
+      const cutoff = getPastDateStr(365);
+      let recentDates = dates.filter(d => d >= cutoff);
+      if (recentDates.length === 0) recentDates = dates.slice(-4);
+
+      // 判斷配息頻率（月配最多取近12次，季配/半年配最多取近4次）
+      let isMonthly = false;
+      if (recentDates.length >= 2) {
+        const d1 = new Date(recentDates[recentDates.length - 2]);
+        const d2 = new Date(recentDates[recentDates.length - 1]);
+        const gapDays = (d2 - d1) / 86400000;
+        if (gapDays > 0 && gapDays < 45) isMonthly = true;
+      }
+      const maxCount = isMonthly ? 12 : 4;
+      const finalDates = recentDates.slice(-maxCount);
+
+      let totalCash = 0;
+      finalDates.forEach(d => { totalCash += byExDate[d]; });
       return totalCash > 0 ? +totalCash.toFixed(3) : null;
     } catch (e) {
       return null;
@@ -2718,7 +2741,10 @@
         cap = +(officialNav - par - inc).toFixed(2);
         gotLiveNav = true;
       }
-    } else if (gotLivePrice && !meta) {
+    }
+
+    // 若官方即時淨值受跨網域限制未取得，依最新收盤市價同步推算資本損益平準金，避免出現假性高溢價
+    if (!gotLiveNav && gotLivePrice) {
       cap = +(mkt - par - inc).toFixed(2);
     }
 
@@ -2734,7 +2760,10 @@
     updateTabNAV();
 
     if (gotLivePrice || gotLiveNav) {
-      msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + (gotLiveNav ? '、官方淨值 $' + (par + inc + cap).toFixed(2) : '') + '、年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
+      const navNote = gotLiveNav
+        ? '、官方淨值 $' + (par + inc + cap).toFixed(2)
+        : '（已依市價對齊推算淨值，可於下方輸入官網公告淨值微調）';
+      msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + navNote + '、近一年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
       msg.style.color = 'var(--emerald)';
     } else if (meta) {
       msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（目前無法連線外部即時報價，可手動微調市價）。';
