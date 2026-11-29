@@ -940,9 +940,15 @@
         <button class="btn btn-sm" onclick="calcCapEqFromTotal()">反推計算</button>
       </div>
 
-      <div style="margin-bottom:12px;">
-        <label>預估年配息金額（元 / 每單位）</label>
-        <input type="number" id="navEstDiv" value="2.05" step="0.01" oninput="updateTabNAV()">
+      <div class="grid-2" style="gap:8px; margin-bottom:12px;">
+        <div>
+          <label>預估年配息金額 (元)</label>
+          <input type="number" id="navEstDiv" value="2.05" step="0.01" oninput="updateTabNAV()">
+        </div>
+        <div>
+          <label>總市值 / 規模 (億元)</label>
+          <input type="number" id="navAum" value="620.0" step="1" min="0" oninput="updateTabNAV()">
+        </div>
       </div>
 
       <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
@@ -2562,7 +2568,6 @@
     if (!code) return null;
     if (SECURITY_NAME_CACHE[code]) return SECURITY_NAME_CACHE[code];
 
-    // 1. 直接向 FinMind TaiwanStockInfo 查詢台股/ETF 官方中文名稱（支援瀏覽器 CORS）
     try {
       const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=' + encodeURIComponent(code);
       const res = await fetchWithTimeout(url, 6000);
@@ -2579,7 +2584,6 @@
       }
     } catch (e) {}
 
-    // 2. 備援：向 Yahoo Finance chart meta 查詢標的名
     for (const sym of [code + '.TW', code + '.TWO']) {
       try {
         const targetUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=5d&interval=1d';
@@ -2599,55 +2603,69 @@
     return null;
   }
 
+  // aum 單位：億元
   const ETF_META_DB = {
-    '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50 },
-    '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05 },
-    '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16 },
-    '00878': { name: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60 },
-    '0056':  { name: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20 },
-    '00713': { name: '00713 元大台灣高息低波', par: 30.00, inc: 2.90, cap: 21.10, mkt: 54.00, div: 4.40 },
-    '00915': { name: '00915 凱基優選高股息30', par: 15.00, inc: 1.30, cap: 9.20, mkt: 25.50, div: 2.20 },
-    '00929': { name: '00929 復華台灣科技優息', par: 15.00, inc: 0.65, cap: 2.85, mkt: 18.50, div: 1.32 },
-    '00939': { name: '00939 統一台灣高息動能', par: 15.00, inc: 0.35, cap: -0.25, mkt: 15.10, div: 0.84 },
-    '00940': { name: '00940 元大台灣價值高息', par: 10.00, inc: 0.22, cap: -0.42, mkt: 9.80, div: 0.48 },
-    '00934': { name: '00934 中信成長高股息', par: 15.00, inc: 0.55, cap: 3.15, mkt: 18.70, div: 1.20 },
-    '00936': { name: '00936 台新永續高息中小', par: 15.00, inc: 0.42, cap: 1.08, mkt: 16.50, div: 0.96 },
-    '00944': { name: '00944 野村趨勢動能高息', par: 15.00, inc: 0.38, cap: -0.18, mkt: 15.20, div: 0.70 },
-    '00946': { name: '00946 群益科技高息成長', par: 10.00, inc: 0.25, cap: -0.35, mkt: 9.90, div: 0.50 },
-    '00900': { name: '00900 富邦特選高股息30', par: 15.00, inc: 0.40, cap: -0.90, mkt: 14.50, div: 1.10 },
-    '00891': { name: '00891 中信關鍵半導體', par: 15.00, inc: 0.60, cap: 2.40, mkt: 18.00, div: 1.20 },
-    '00892': { name: '00892 富邦台灣半導體', par: 15.00, inc: 0.45, cap: 2.05, mkt: 17.50, div: 0.90 },
-    '00927': { name: '00927 群益半導體收益', par: 15.00, inc: 0.85, cap: 12.55, mkt: 28.40, div: 1.92 },
-    '00930': { name: '00930 永豐ESG低碳高息', par: 15.00, inc: 0.52, cap: 3.48, mkt: 19.00, div: 1.36 },
-    '00932': { name: '00932 兆豐永續高息等權', par: 15.00, inc: 0.48, cap: 1.52, mkt: 17.00, div: 1.12 },
-    '00907': { name: '00907 永豐優息存股', par: 15.00, inc: 0.55, cap: 0.65, mkt: 16.20, div: 0.92 },
-    '00888': { name: '00888 永豐台灣ESG', par: 15.00, inc: 0.40, cap: 0.60, mkt: 16.00, div: 0.80 },
-    '0050':  { name: '0050 元大台灣50', par: 36.98, inc: 2.10, cap: 53.77, mkt: 92.85, div: 2.50 },
-    '006208':{ name: '006208 富邦台50', par: 30.00, inc: 2.40, cap: 81.60, mkt: 114.00, div: 2.80 },
-    '00922': { name: '00922 國泰台灣領袖50', par: 15.00, inc: 0.60, cap: 6.40, mkt: 22.00, div: 1.10 },
-    '00923': { name: '00923 群益台ESG低碳50', par: 15.00, inc: 0.55, cap: 6.45, mkt: 22.00, div: 1.15 },
-    '00935': { name: '00935 野村臺灣新科技50', par: 15.00, inc: 0.50, cap: 6.50, mkt: 22.00, div: 1.20 },
-    '009816':{ name: '009816 凱基台灣TOP50', par: 10.00, inc: 0.10, cap: 0.40, mkt: 10.50, div: 0.00 },
-    '00757': { name: '00757 統一FANG+', par: 20.00, inc: 0.00, cap: 75.00, mkt: 95.00, div: 0.00 },
-    '00830': { name: '00830 國泰費城半導體', par: 15.00, inc: 0.40, cap: 32.60, mkt: 48.00, div: 1.00 },
-    '00881': { name: '00881 國泰台灣5G+', par: 15.00, inc: 0.65, cap: 8.35, mkt: 24.00, div: 1.40 },
-    '00941': { name: '00941 中信上游半導體', par: 15.00, inc: 0.10, cap: 1.90, mkt: 17.00, div: 0.00 },
-    '00679B':{ name: '00679B 元大美債20年', par: 40.00, inc: 0.35, cap: -10.35, mkt: 30.00, div: 1.35 },
-    '00687B':{ name: '00687B 國泰20年美債', par: 40.00, inc: 0.38, cap: -9.38, mkt: 31.00, div: 1.40 },
-    '00937B':{ name: '00937B 群益ESG投等債20+', par: 15.00, inc: 0.12, cap: 0.88, mkt: 16.00, div: 0.96 },
-    '00864B':{ name: '00864B 中信美國公債0-1', par: 40.00, inc: 0.15, cap: 5.85, mkt: 46.00, div: 1.85 }
+    '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50, aum: 125.0 },
+    '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05, aum: 620.0 },
+    '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16, aum: 2850.0 },
+    '00878': { name: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60, aum: 3520.0 },
+    '0056':  { name: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20, aum: 3450.0 },
+    '00713': { name: '00713 元大台灣高息低波', par: 30.00, inc: 2.90, cap: 21.10, mkt: 54.00, div: 4.40, aum: 1050.0 },
+    '00915': { name: '00915 凱基優選高股息30', par: 15.00, inc: 1.30, cap: 9.20, mkt: 25.50, div: 2.20, aum: 360.0 },
+    '00929': { name: '00929 復華台灣科技優息', par: 15.00, inc: 0.65, cap: 2.85, mkt: 18.50, div: 1.32, aum: 2480.0 },
+    '00939': { name: '00939 統一台灣高息動能', par: 15.00, inc: 0.35, cap: -0.25, mkt: 15.10, div: 0.84, aum: 540.0 },
+    '00940': { name: '00940 元大台灣價值高息', par: 10.00, inc: 0.22, cap: -0.42, mkt: 9.80, div: 0.48, aum: 1580.0 },
+    '00934': { name: '00934 中信成長高股息', par: 15.00, inc: 0.55, cap: 3.15, mkt: 18.70, div: 1.20, aum: 290.0 },
+    '00936': { name: '00936 台新永續高息中小', par: 15.00, inc: 0.42, cap: 1.08, mkt: 16.50, div: 0.96, aum: 185.0 },
+    '00944': { name: '00944 野村趨勢動能高息', par: 15.00, inc: 0.38, cap: -0.18, mkt: 15.20, div: 0.70, aum: 92.0 },
+    '00946': { name: '00946 群益科技高息成長', par: 10.00, inc: 0.25, cap: -0.35, mkt: 9.90, div: 0.50, aum: 135.0 },
+    '00900': { name: '00900 富邦特選高股息30', par: 15.00, inc: 0.40, cap: -0.90, mkt: 14.50, div: 1.10, aum: 310.0 },
+    '00891': { name: '00891 中信關鍵半導體', par: 15.00, inc: 0.60, cap: 2.40, mkt: 18.00, div: 1.20, aum: 260.0 },
+    '00892': { name: '00892 富邦台灣半導體', par: 15.00, inc: 0.45, cap: 11.88, mkt: 27.33, div: 1.62, aum: 95.0 },
+    '00927': { name: '00927 群益半導體收益', par: 15.00, inc: 0.85, cap: 12.55, mkt: 28.40, div: 1.92, aum: 410.0 },
+    '00930': { name: '00930 永豐ESG低碳高息', par: 15.00, inc: 0.52, cap: 3.48, mkt: 19.00, div: 1.36, aum: 88.0 },
+    '00932': { name: '00932 兆豐永續高息等權', par: 15.00, inc: 0.48, cap: 1.52, mkt: 17.00, div: 1.12, aum: 65.0 },
+    '00907': { name: '00907 永豐優息存股', par: 15.00, inc: 0.55, cap: 0.65, mkt: 16.20, div: 0.92, aum: 78.0 },
+    '00888': { name: '00888 永豐台灣ESG', par: 15.00, inc: 0.40, cap: 0.60, mkt: 16.00, div: 0.80, aum: 110.0 },
+    '0050':  { name: '0050 元大台灣50', par: 36.98, inc: 2.10, cap: 53.77, mkt: 92.85, div: 2.50, aum: 4350.0 },
+    '006208':{ name: '006208 富邦台50', par: 30.00, inc: 2.40, cap: 81.60, mkt: 114.00, div: 2.80, aum: 1720.0 },
+    '00922': { name: '00922 國泰台灣領袖50', par: 15.00, inc: 0.60, cap: 6.40, mkt: 22.00, div: 1.10, aum: 215.0 },
+    '00923': { name: '00923 群益台ESG低碳50', par: 15.00, inc: 0.55, cap: 6.45, mkt: 22.00, div: 1.15, aum: 240.0 },
+    '00935': { name: '00935 野村臺灣新科技50', par: 15.00, inc: 0.50, cap: 6.50, mkt: 22.00, div: 1.20, aum: 195.0 },
+    '009816':{ name: '009816 凱基台灣TOP50', par: 10.00, inc: 0.10, cap: 0.40, mkt: 10.50, div: 0.00, aum: 160.0 },
+    '00757': { name: '00757 統一FANG+', par: 20.00, inc: 0.00, cap: 75.00, mkt: 95.00, div: 0.00, aum: 420.0 },
+    '00830': { name: '00830 國泰費城半導體', par: 15.00, inc: 0.40, cap: 32.60, mkt: 48.00, div: 1.00, aum: 310.0 },
+    '00881': { name: '00881 國泰台灣5G+', par: 15.00, inc: 0.65, cap: 8.35, mkt: 24.00, div: 1.40, aum: 580.0 },
+    '00941': { name: '00941 中信上游半導體', par: 15.00, inc: 0.10, cap: 1.90, mkt: 17.00, div: 0.00, aum: 190.0 },
+    '00679B':{ name: '00679B 元大美債20年', par: 40.00, inc: 0.35, cap: -10.35, mkt: 30.00, div: 1.35, aum: 2980.0 },
+    '00687B':{ name: '00687B 國泰20年美債', par: 40.00, inc: 0.38, cap: -9.38, mkt: 31.00, div: 1.40, aum: 2650.0 },
+    '00937B':{ name: '00937B 群益ESG投等債20+', par: 15.00, inc: 0.12, cap: 0.88, mkt: 16.00, div: 0.96, aum: 2450.0 },
+    '00864B':{ name: '00864B 中信美國公債0-1', par: 40.00, inc: 0.15, cap: 5.85, mkt: 46.00, div: 1.85, aum: 185.0 }
   };
 
   const MUTUAL_FUND_DB = {
-    '安聯':   { name: '安聯台灣科技基金（共同基金）', par: 10.00, inc: 1.50, cap: 165.00, mkt: 176.50, div: 0 },
-    '野村':   { name: '野村優質基金（共同基金）', par: 10.00, inc: 1.20, cap: 138.80, mkt: 150.00, div: 0 },
-    '統一':   { name: '統一黑馬基金（共同基金）', par: 10.00, inc: 1.10, cap: 142.90, mkt: 154.00, div: 0 },
-    '摩根':   { name: '摩根台灣增長基金（共同基金）', par: 10.00, inc: 0.90, cap: 98.10, mkt: 109.00, div: 0 },
-    '復華':   { name: '復華中小精選基金（共同基金）', par: 10.00, inc: 0.80, cap: 112.20, mkt: 123.00, div: 0 },
-    '聯博':   { name: '聯博全球高收益債券基金（共同基金）', par: 10.00, inc: 0.45, cap: -1.25, mkt: 9.20, div: 0.65 },
-    '貝萊德': { name: '貝萊德世界科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 74.80, mkt: 85.00, div: 0 },
-    '富蘭克林':{ name: '富蘭克林坦伯頓科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 42.80, mkt: 53.00, div: 0 }
+    '安聯':   { name: '安聯台灣科技基金（共同基金）', par: 10.00, inc: 1.50, cap: 165.00, mkt: 176.50, div: 0, aum: 480.0 },
+    '野村':   { name: '野村優質基金（共同基金）', par: 10.00, inc: 1.20, cap: 138.80, mkt: 150.00, div: 0, aum: 320.0 },
+    '統一':   { name: '統一黑馬基金（共同基金）', par: 10.00, inc: 1.10, cap: 142.90, mkt: 154.00, div: 0, aum: 210.0 },
+    '摩根':   { name: '摩根台灣增長基金（共同基金）', par: 10.00, inc: 0.90, cap: 98.10, mkt: 109.00, div: 0, aum: 145.0 },
+    '復華':   { name: '復華中小精選基金（共同基金）', par: 10.00, inc: 0.80, cap: 112.20, mkt: 123.00, div: 0, aum: 175.0 },
+    '聯博':   { name: '聯博全球高收益債券基金（共同基金）', par: 10.00, inc: 0.45, cap: -1.25, mkt: 9.20, div: 0.65, aum: 1680.0 },
+    '貝萊德': { name: '貝萊德世界科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 74.80, mkt: 85.00, div: 0, aum: 3850.0 },
+    '富蘭克林':{ name: '富蘭克林坦伯頓科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 42.80, mkt: 53.00, div: 0, aum: 3100.0 }
   };
+
+  function inferDefaultAum(tickerStr) {
+    const raw = String(tickerStr || '').trim();
+    const mCode = raw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    if (mCode) {
+      const c = mCode[1].toUpperCase();
+      if (ETF_META_DB[c] && ETF_META_DB[c].aum) return ETF_META_DB[c].aum;
+    }
+    for (const k of Object.keys(MUTUAL_FUND_DB)) {
+      if (raw.includes(k) && MUTUAL_FUND_DB[k].aum) return MUTUAL_FUND_DB[k].aum;
+    }
+    return 0;
+  }
 
   function navStoreGet(k) {
     if (typeof safeStorage !== 'undefined') return safeStorage.getItem(k);
@@ -2662,13 +2680,17 @@
     try { window.localStorage.removeItem(k); } catch (e) {}
   }
 
-  function setNavPreset(name, par, inc, cap, mkt, div) {
+  function setNavPreset(name, par, inc, cap, mkt, div, aum = 0) {
+    const finalAum = (aum && aum > 0) ? aum : inferDefaultAum(name);
     document.getElementById('navTicker').value = name;
     document.getElementById('navPar').value = par.toFixed(2);
     document.getElementById('navIncomeEq').value = inc.toFixed(2);
     document.getElementById('navCapEq').value = cap.toFixed(2);
     document.getElementById('navMarketPrice').value = mkt.toFixed(2);
     document.getElementById('navEstDiv').value = div.toFixed(2);
+    if (document.getElementById('navAum')) {
+      document.getElementById('navAum').value = finalAum > 0 ? finalAum.toFixed(1) : '0';
+    }
     document.getElementById('navKnownTotal').value = '';
     updateTabNAV();
   }
@@ -2713,10 +2735,20 @@
           if (hit) {
             const mkt = parseFloat(hit.e);
             const nav = parseFloat(hit.f);
+            const rawUnits = parseFloat(String(hit.c || '').replace(/,/g, ''));
+            let estAum = null;
+            const refP = (!isNaN(mkt) && mkt > 0) ? mkt : ((!isNaN(nav) && nav > 0) ? nav : 0);
+            if (!isNaN(rawUnits) && rawUnits > 0 && refP > 0) {
+              const aumExact = (rawUnits * refP) / 1e8;
+              const aumThousand = (rawUnits * 1000 * refP) / 1e8;
+              if (aumExact >= 0.5 && aumExact <= 30000) estAum = +aumExact.toFixed(1);
+              else if (aumThousand >= 0.5 && aumThousand <= 30000) estAum = +aumThousand.toFixed(1);
+            }
             return {
               name: String(hit.b || '').trim(),
               mkt: !isNaN(mkt) && mkt > 0 ? mkt : null,
-              nav: !isNaN(nav) && nav > 0 ? nav : null
+              nav: !isNaN(nav) && nav > 0 ? nav : null,
+              aum: estAum
             };
           }
         }
@@ -2734,7 +2766,6 @@
       const json = await res.json();
       if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
 
-      // 先依除息交易日彙整
       const byExDate = {};
       json.data.forEach(r => {
         const exDate = (r.CashExDividendTradingDate || '').trim();
@@ -2747,7 +2778,6 @@
       const rawDates = Object.keys(byExDate).sort();
       if (rawDates.length === 0) return null;
 
-      // 合併 18 天內的同除息季重複公告列（避免預告與正式公告日期微差造成重複加總）
       const mergedEvents = [];
       rawDates.forEach(d => {
         const ts = new Date(d).getTime();
@@ -2766,7 +2796,6 @@
       let recent = mergedEvents.filter(ev => ev.date >= cutoff);
       if (recent.length === 0) recent = mergedEvents.slice(-4);
 
-      // 判斷月配或季配頻率，限制近一年最多期數
       let isMonthly = false;
       if (recent.length >= 2) {
         const gapDays = (recent[recent.length - 1].ts - recent[recent.length - 2].ts) / 86400000;
@@ -2796,13 +2825,13 @@
         if (raw.includes(k)) mfHit = MUTUAL_FUND_DB[k];
       });
       if (mfHit) {
-        setNavPreset(mfHit.name, mfHit.par, mfHit.inc, mfHit.cap, mfHit.mkt, mfHit.div);
-        msg.textContent = '✅ 已載入「' + mfHit.name + '」基準結構（公告淨值請依投信當日公告微調）。';
+        setNavPreset(mfHit.name, mfHit.par, mfHit.inc, mfHit.cap, mfHit.mkt, mfHit.div, mfHit.aum);
+        msg.textContent = '✅ 已載入「' + mfHit.name + '」基準結構（總規模約 $' + mfHit.aum.toLocaleString('en-US') + ' 億）。';
         msg.style.color = 'var(--emerald)';
       } else {
         const displayFundName = raw.includes('基金') ? raw : (raw + '（共同基金）');
         document.getElementById('navTicker').value = displayFundName;
-        msg.textContent = 'ℹ️ 已套用基金名稱「' + displayFundName + '」，請依投信官網公告填入當日淨值與平準金數值。';
+        msg.textContent = 'ℹ️ 已套用基金名稱「' + displayFundName + '」，請依投信官網公告填入當日淨值、平準金與總規模（億元）。';
         msg.style.color = 'var(--amber)';
         updateTabNAV();
       }
@@ -2816,6 +2845,7 @@
     let cap = meta ? meta.cap : 0.00;
     let mkt = meta ? meta.mkt : 15.50;
     let div = meta ? meta.div : 1.00;
+    let aum = meta ? (meta.aum || 0) : 0;
     let fullName = meta ? meta.name : (SECURITY_NAME_CACHE[code] ? (code + ' ' + SECURITY_NAME_CACHE[code]) : code);
 
     document.getElementById('navTicker').value = fullName;
@@ -2824,10 +2854,11 @@
     document.getElementById('navCapEq').value = cap.toFixed(2);
     document.getElementById('navMarketPrice').value = mkt.toFixed(2);
     document.getElementById('navEstDiv').value = div.toFixed(2);
+    if (document.getElementById('navAum')) document.getElementById('navAum').value = aum > 0 ? aum.toFixed(1) : '0';
     updateTabNAV();
 
     btn.disabled = true;
-    msg.textContent = '⏳ 正在連線查詢 ' + code + ' 中文名稱、最新市價、官方淨值與近一年配息...';
+    msg.textContent = '⏳ 正在連線查詢 ' + code + ' 中文名稱、最新市價、總市值規模與近一年配息...';
     msg.style.color = 'var(--primary)';
 
     const [nameRes, histRes, etfRt, annDiv] = await Promise.allSettled([
@@ -2867,6 +2898,9 @@
         cap = +(officialNav - par - inc).toFixed(2);
         gotLiveNav = true;
       }
+      if (etfRt.value.aum) {
+        aum = etfRt.value.aum;
+      }
     }
 
     if (!gotLiveNav && gotLivePrice) {
@@ -2882,13 +2916,13 @@
     document.getElementById('navCapEq').value = cap.toFixed(2);
     document.getElementById('navMarketPrice').value = mkt.toFixed(2);
     document.getElementById('navEstDiv').value = div.toFixed(2);
+    if (document.getElementById('navAum')) document.getElementById('navAum').value = aum > 0 ? aum.toFixed(1) : '0';
     updateTabNAV();
 
     if (gotLivePrice || gotLiveNav) {
-      const navNote = gotLiveNav
-        ? '、官方淨值 $' + (par + inc + cap).toFixed(2)
-        : '（已依市價對齊推算淨值，可於下方輸入官網公告淨值微調）';
-      msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + navNote + '、近一年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
+      const navNote = gotLiveNav ? '、官方淨值 $' + (par + inc + cap).toFixed(2) : '';
+      const aumNote = aum > 0 ? '、總市值 $' + fmtDec(aum, 1) + ' 億' : '';
+      msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + navNote + aumNote + '、年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
       msg.style.color = 'var(--emerald)';
     } else if (meta || resolvedCn) {
       msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（目前無法連線外部即時報價，可手動微調市價）。';
@@ -2941,10 +2975,12 @@
     const cap = parseFloat(document.getElementById('navCapEq').value) || 0;
     const mkt = parseFloat(document.getElementById('navMarketPrice').value) || 0;
     const div = parseFloat(document.getElementById('navEstDiv').value) || 0;
+    const aum = document.getElementById('navAum') ? (parseFloat(document.getElementById('navAum').value) || 0) : 0;
 
     const m = computeNavMetrics(par, inc, cap, mkt, div);
 
-    document.getElementById('navTotalDisp').textContent = '合計單位淨值：$' + fmtDec(m.totalNav, 2);
+    const aumDisp = aum > 0 ? (' ｜ 總市值：$' + fmtDec(aum, 1) + ' 億') : '';
+    document.getElementById('navTotalDisp').textContent = '合計淨值：$' + fmtDec(m.totalNav, 2) + aumDisp;
     document.getElementById('kpiNavVal').textContent = '$' + fmtDec(m.totalNav, 2);
 
     const premEl = document.getElementById('kpiNavPremBadge');
@@ -2996,7 +3032,7 @@
     vTitle.textContent = m.statusShort;
     vDesc.textContent = m.statusDesc;
 
-    // 若目前檢視的標的已存在於下方比較表，自動同步數值與結構判定
+    // 自動同步更新比較表中已存在的同代號紀錄
     const curTickerRaw = document.getElementById('navTicker').value.trim();
     const curCodeMatch = curTickerRaw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
     const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
@@ -3006,13 +3042,14 @@
       const mCode = item.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
       const sameCode = curCode && mCode && mCode[1].toUpperCase() === curCode;
       if (item.ticker === curTickerRaw || sameCode) {
-        if (item.par !== par || item.inc !== inc || item.cap !== cap || item.mkt !== mkt || item.div !== div) {
+        if (item.par !== par || item.inc !== inc || item.cap !== cap || item.mkt !== mkt || item.div !== div || (item.aum || 0) !== aum) {
           item.ticker = enrichTickerLabel(curTickerRaw);
           item.par = par;
           item.inc = inc;
           item.cap = cap;
           item.mkt = mkt;
           item.div = div;
+          item.aum = aum;
           changedExisting = true;
         }
       }
@@ -3038,15 +3075,19 @@
       try {
         const arr = JSON.parse(saved);
         if (Array.isArray(arr) && arr.length > 0) {
-          return arr.map(it => ({ ...it, ticker: enrichTickerLabel(it.ticker) }));
+          return arr.map(it => {
+            const enrichedName = enrichTickerLabel(it.ticker);
+            const resolvedAum = (it.aum && it.aum > 0) ? it.aum : inferDefaultAum(enrichedName);
+            return { ...it, ticker: enrichedName, aum: resolvedAum };
+          });
         }
       } catch (e) {}
     }
     return [
-      { ticker: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05 },
-      { ticker: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16 },
-      { ticker: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60 },
-      { ticker: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20 }
+      { ticker: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 6.85, mkt: 23.05, div: 2.05, aum: 620.0 },
+      { ticker: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 6.85, mkt: 23.35, div: 2.16, aum: 2850.0 },
+      { ticker: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 6.45, mkt: 22.30, div: 1.60, aum: 3520.0 },
+      { ticker: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20, aum: 3450.0 }
     ];
   }
 
@@ -3058,6 +3099,7 @@
     const cap = parseFloat(document.getElementById('navCapEq').value) || 0;
     const mkt = parseFloat(document.getElementById('navMarketPrice').value) || 0;
     const div = parseFloat(document.getElementById('navEstDiv').value) || 0;
+    const aum = document.getElementById('navAum') ? (parseFloat(document.getElementById('navAum').value) || 0) : inferDefaultAum(ticker);
 
     const newCodeMatch = ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
     const newCode = newCodeMatch ? newCodeMatch[1].toUpperCase() : null;
@@ -3070,7 +3112,7 @@
       }
       return true;
     });
-    list.unshift({ ticker, par, inc, cap, mkt, div });
+    list.unshift({ ticker, par, inc, cap, mkt, div, aum });
     navStoreSet('wealth_nav_records', JSON.stringify(list.slice(0, 20)));
     renderNavRecords();
   }
@@ -3090,7 +3132,17 @@
   function loadNavRecordToForm(idx) {
     const item = getNavRecords()[idx];
     if (!item) return;
-    setNavPreset(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div);
+    setNavPreset(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0);
+  }
+
+  function formatAumBadge(aumVal) {
+    if (!aumVal || aumVal <= 0) return '<span style="color:#94a3b8;">-</span>';
+    let tag = '';
+    if (aumVal >= 1000) tag = '<br><span style="font-size:10.5px; color:var(--emerald); font-weight:700;">千億旗艦</span>';
+    else if (aumVal >= 100) tag = '<br><span style="font-size:10.5px; color:#2563eb; font-weight:700;">百億穩健</span>';
+    else if (aumVal < 2) tag = '<br><span style="font-size:10.5px; color:var(--rose); font-weight:700;">清算警戒</span>';
+    else tag = '<br><span style="font-size:10.5px; color:#64748b;">中小型規模</span>';
+    return '<strong>$' + fmtDec(aumVal, 1) + ' 億</strong>' + tag;
   }
 
   function renderNavRecords() {
@@ -3102,13 +3154,14 @@
     const enriched = list.map((it, origIdx) => {
       const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
       const basePrice = it.mkt > 0 ? it.mkt : m.totalNav;
-      return { it, origIdx, m, basePrice };
+      return { it, origIdx, m, basePrice, aum: it.aum || 0 };
     });
 
     const divPayers = enriched.filter(x => x.m.yld > 0);
     const avgYield = divPayers.length > 0
       ? divPayers.reduce((acc, x) => acc + x.m.yld, 0) / divPayers.length
       : 0;
+    const totalAumSum = enriched.reduce((acc, x) => acc + x.aum, 0);
 
     enriched.forEach(x => {
       x.stdYears = (avgYield > 0 && x.basePrice > 0)
@@ -3125,10 +3178,11 @@
     });
 
     if (banner) {
-      if (divPayers.length > 0) {
+      if (enriched.length > 0) {
         const topItem = rankedByStd[0];
         banner.style.display = 'block';
         banner.innerHTML = '📊 <strong>全表基準平均殖利率：' + avgYield.toFixed(2) + '%</strong>（共 ' + divPayers.length + ' 檔配息標的）' +
+          (totalAumSum > 0 ? ' ｜ 合計總市值：<strong>$' + fmtDec(totalAumSum, 1) + ' 億元</strong>' : '') +
           (topItem ? ' ｜ 水庫厚度第 1 名：<strong>' + topItem.it.ticker + '</strong>（按均殖利率可支應 <strong>' + topItem.stdYears.toFixed(2) + ' 年</strong>）' : '');
       } else {
         banner.style.display = 'none';
@@ -3137,7 +3191,7 @@
 
     if (tbody) {
       if (enriched.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:#94a3b8;">尚無儲存的基金/ETF 淨值紀錄</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:#94a3b8;">尚無儲存的基金/ETF 淨值紀錄</td></tr>';
       } else {
         tbody.innerHTML = enriched.map(x => {
           const it = x.it;
@@ -3161,6 +3215,7 @@
 
           return '<tr>' +
             '<td><strong>' + it.ticker + '</strong></td>' +
+            '<td>' + formatAumBadge(x.aum) + '</td>' +
             '<td>$' + fmtDec(it.mkt, 2) + ' / <strong>$' + fmtDec(m.totalNav, 2) + '</strong></td>' +
             '<td class="' + premCls + '">' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</td>' +
             '<td>$' + fmtDec(it.par, 2) + '</td>' +
@@ -3191,13 +3246,15 @@
           const diffText = (m.yld > 0 && avgYield > 0)
             ? '<strong class="' + (x.yieldDiff >= 0 ? 'pos' : '') + '">' + (x.yieldDiff >= 0 ? '+' : '') + x.yieldDiff.toFixed(2) + '%</strong>'
             : '-';
+          const aumMobStr = x.aum > 0 ? ('<strong>$' + fmtDec(x.aum, 1) + ' 億</strong>') : '-';
 
           return '<div class="mobile-list-card">' +
             '<div class="ml-top"><strong>' + it.ticker + '</strong><span class="badge ' + badgeCls + '">' + m.statusShort + '</span></div>' +
-            '<div class="ml-row"><span>市價 $' + fmtDec(it.mkt, 2) + ' / 淨值 <strong>$' + fmtDec(m.totalNav, 2) + '</strong></span><span>折溢價: <strong>' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</strong></span></div>' +
+            '<div class="ml-row"><span>總市值 (規模): ' + aumMobStr + '</span><span>折溢價: <strong>' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</strong></span></div>' +
+            '<div class="ml-row"><span>市價 $' + fmtDec(it.mkt, 2) + ' / 淨值 <strong>$' + fmtDec(m.totalNav, 2) + '</strong></span><span>可分配佔比 <strong>' + m.poolRatio.toFixed(1) + '%</strong></span></div>' +
             '<div class="ml-row"><span>面額 $' + fmtDec(it.par, 2) + ' ｜ 收益平準 $' + fmtDec(it.inc, 2) + '</span><span>資本損益 <strong class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</strong></span></div>' +
             '<div class="ml-row"><span>殖利率 <strong>' + m.yld.toFixed(2) + '%</strong> (原始 ' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')</span><span>較均差: ' + diffText + '</span></div>' +
-            '<div class="ml-row"><span>可分配佔比 <strong>' + m.poolRatio.toFixed(1) + '%</strong></span><span>基準化支應 (按均 ' + avgYield.toFixed(2) + '%): ' + stdText + '</span></div>' +
+            '<div class="ml-row"><span>基準化支應 (按均 ' + avgYield.toFixed(2) + '%):</span><span>' + stdText + '</span></div>' +
             '<div style="display:flex; gap:8px; margin-top:6px;"><button class="btn btn-sm" style="flex:1;" onclick="loadNavRecordToForm(' + i + ')">載入檢視</button><button class="btn btn-sm" style="color:var(--rose);" onclick="removeNavRecord(' + i + ')">刪除</button></div>' +
             '</div>';
         }).join('');
