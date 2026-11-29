@@ -2734,34 +2734,49 @@
       const json = await res.json();
       if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
 
+      // 先依除息交易日彙整
       const byExDate = {};
       json.data.forEach(r => {
         const exDate = (r.CashExDividendTradingDate || '').trim();
         const cash = (Number(r.CashEarningsDistribution) || 0) + (Number(r.CashStatutorySurplus) || 0);
         if (exDate && cash > 0) {
-          byExDate[exDate] = cash;
+          byExDate[exDate] = Math.max(byExDate[exDate] || 0, cash);
         }
       });
 
-      const dates = Object.keys(byExDate).sort();
-      if (dates.length === 0) return null;
+      const rawDates = Object.keys(byExDate).sort();
+      if (rawDates.length === 0) return null;
+
+      // 合併 18 天內的同除息季重複公告列（避免預告與正式公告日期微差造成重複加總）
+      const mergedEvents = [];
+      rawDates.forEach(d => {
+        const ts = new Date(d).getTime();
+        const cash = byExDate[d];
+        if (mergedEvents.length > 0) {
+          const prev = mergedEvents[mergedEvents.length - 1];
+          if ((ts - prev.ts) / 86400000 <= 18) {
+            prev.cash = Math.max(prev.cash, cash);
+            return;
+          }
+        }
+        mergedEvents.push({ date: d, ts, cash });
+      });
 
       const cutoff = getPastDateStr(365);
-      let recentDates = dates.filter(d => d >= cutoff);
-      if (recentDates.length === 0) recentDates = dates.slice(-4);
+      let recent = mergedEvents.filter(ev => ev.date >= cutoff);
+      if (recent.length === 0) recent = mergedEvents.slice(-4);
 
+      // 判斷月配或季配頻率，限制近一年最多期數
       let isMonthly = false;
-      if (recentDates.length >= 2) {
-        const d1 = new Date(recentDates[recentDates.length - 2]);
-        const d2 = new Date(recentDates[recentDates.length - 1]);
-        const gapDays = (d2 - d1) / 86400000;
+      if (recent.length >= 2) {
+        const gapDays = (recent[recent.length - 1].ts - recent[recent.length - 2].ts) / 86400000;
         if (gapDays > 0 && gapDays < 45) isMonthly = true;
       }
       const maxCount = isMonthly ? 12 : 4;
-      const finalDates = recentDates.slice(-maxCount);
+      const finalEvents = recent.slice(-maxCount);
 
       let totalCash = 0;
-      finalDates.forEach(d => { totalCash += byExDate[d]; });
+      finalEvents.forEach(ev => { totalCash += ev.cash; });
       return totalCash > 0 ? +totalCash.toFixed(3) : null;
     } catch (e) {
       return null;
@@ -2980,6 +2995,31 @@
     }
     vTitle.textContent = m.statusShort;
     vDesc.textContent = m.statusDesc;
+
+    // 若目前檢視的標的已存在於下方比較表，自動同步數值與結構判定
+    const curTickerRaw = document.getElementById('navTicker').value.trim();
+    const curCodeMatch = curTickerRaw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
+    const existingList = getNavRecords();
+    let changedExisting = false;
+    existingList.forEach(item => {
+      const mCode = item.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+      const sameCode = curCode && mCode && mCode[1].toUpperCase() === curCode;
+      if (item.ticker === curTickerRaw || sameCode) {
+        if (item.par !== par || item.inc !== inc || item.cap !== cap || item.mkt !== mkt || item.div !== div) {
+          item.ticker = enrichTickerLabel(curTickerRaw);
+          item.par = par;
+          item.inc = inc;
+          item.cap = cap;
+          item.mkt = mkt;
+          item.div = div;
+          changedExisting = true;
+        }
+      }
+    });
+    if (changedExisting) {
+      navStoreSet('wealth_nav_records', JSON.stringify(existingList));
+    }
 
     renderNavRecords();
   }
