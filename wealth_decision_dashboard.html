@@ -1,0 +1,2964 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
+  <title>全方位投資決策與現金流精算儀表板</title>
+  <style>
+
+    :root {
+      --navy: #0f172a; --navy-2: #1e293b;
+      --primary: #2563eb; --primary-hover: #1d4ed8; --primary-soft: #eff6ff;
+      --bg: #f1f5f9; --surface: #ffffff; --surface-alt: #f8fafc;
+      --border: #e2e8f0; --text: #0f172a; --text-muted: #64748b;
+      --emerald: #059669; --emerald-bg: #ecfdf5;
+      --amber: #d97706; --amber-bg: #fffbeb;
+      --rose: #e11d48; --rose-bg: #fff1f2;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --nav-h: 64px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .num, td, .kpi-val { font-variant-numeric: tabular-nums; }
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #172554 100%);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.16);
+    }
+    .header-inner { max-width: 1360px; margin: 0 auto; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .header h1 { margin: 0; font-weight: 800; letter-spacing: 0.2px; }
+    .header p { margin: 4px 0 0; color: #94a3b8; }
+    .ver-pill {
+      font-size: 11px; font-weight: 700; color: #93c5fd;
+      background: rgba(59, 130, 246, 0.18); border: 1px solid rgba(147, 197, 253, 0.25);
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 2px; }
+    .tab-btn {
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.09); color: #e2e8f0;
+      padding: 7px 11px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all 0.18s ease;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+    .tab-btn.active { background: #ffffff; color: var(--navy); border-color: #ffffff; box-shadow: 0 3px 10px rgba(0,0,0,0.2); }
+    .panel { display: none; animation: fadeIn 0.16s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 16px; box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 6px; font-weight: 800; color: var(--navy); }
+    .card-desc { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
+    .card-head, .card-head-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .grid-2-tight { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px;
+      font-size: 13.5px; font-weight: 600; color: var(--navy); background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[readonly] { background: #f1f5f9; color: #334155; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.13); }
+    .btn {
+      border: 1px solid #cbd5e1; background: #fff; color: var(--navy);
+      padding: 8px 13px; border-radius: 9px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { color: var(--rose); border-color: #fecdd3; background: #fff; }
+    .btn-danger:hover:not(:disabled) { background: var(--rose-bg); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-pill { border-radius: 999px; padding: 5px 11px; font-size: 12px; }
+    .btn-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn-group, .btn-scroll { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+    .sub-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; margin-bottom: 12px; }
+    .kpi-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-val { font-weight: 800; color: var(--navy); line-height: 1.25; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .pos { color: var(--emerald) !important; }
+    .neg { color: var(--rose) !important; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .badge-green { background: var(--emerald-bg); color: var(--emerald); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red { background: var(--rose-bg); color: var(--rose); }
+    .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .badge-slate { background: #f1f5f9; color: #475569; }
+    .bar-wrap { display: flex; height: 22px; border-radius: 999px; overflow: hidden; background: #e2e8f0; }
+    .bar-wrap > div { transition: width 0.25s ease; }
+    .check-item { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; cursor: pointer; padding: 6px 0; }
+    .check-item input { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--primary); }
+    .svg-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; overflow-x: auto; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #475569; white-space: nowrap; }
+    tbody tr:hover { background: #f8fafc; }
+    tr.payback-row { background: #ecfdf5 !important; }
+    .nav-table { min-width: 1140px; }
+    .nav-table th:first-child, .nav-table td:first-child {
+      position: sticky; left: 0; z-index: 2; min-width: 146px;
+      box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+    }
+    .nav-table th:first-child { background: #f8fafc; z-index: 3; }
+    .nav-table td:first-child { background: #ffffff; }
+    .nav-table tbody tr:hover td:first-child { background: #f8fafc; }
+    .scan-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 11px;
+      margin-bottom: 8px; background: var(--surface-alt); transition: border-color 0.15s;
+    }
+    .scan-row:hover { border-color: #cbd5e1; }
+    .context-strip {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 9px;
+      padding: 8px 11px; font-size: 12px; color: #1e40af; margin: 6px 0 8px; line-height: 1.45;
+    }
+    .toolbar-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(16px);
+      background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: all 0.22s ease; z-index: 200; box-shadow: 0 6px 20px rgba(15,23,42,0.28);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    details.log-details { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt); padding: 8px 12px; }
+    details.log-details summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--navy); }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      padding: 6px 2px calc(8px + env(safe-area-inset-bottom));
+      z-index: 60; box-shadow: 0 -2px 12px rgba(15,23,42,0.07);
+    }
+    .nav-btn {
+      border: none; background: transparent; display: flex; flex-direction: column;
+      align-items: center; gap: 2px; cursor: pointer; color: #64748b; padding: 4px 0;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn .ico { font-size: 17px; line-height: 1.1; }
+    .nav-btn .lbl { font-size: 10.5px; font-weight: 700; }
+
+
+    .header { padding: 20px 28px 14px; }
+    .header h1 { font-size: 22px; }
+    .header p { font-size: 13px; }
+    main { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
+    .card { padding: 20px; }
+    .card h2 { font-size: 18px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi-val { font-size: 22px; }
+    .bottom-nav { display: none; }
+    @media (max-width: 900px) {
+      .header { padding: 14px 16px 10px; }
+      .header h1 { font-size: 18px; }
+      main { padding: 12px 12px 28px; }
+      .card { padding: 14px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+      .kpi-val { font-size: 19px; }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <h1>全方位投資決策與現金流精算儀表板</h1>
+          <p>整合「資金面與風向溫度計 × 雙軌資產配置 × 高股息安全氣囊 IRR × 停利不停扣 × 雙策略掃描 × 買賣三步驟 × 基金/ETF 淨值組成」</p>
+        </div>
+        <span class="ver-pill">v4.0 桌面完整版</span>
+      </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab_macro', this)">1. 資金面與風向儀表板</button>
+      <button class="tab-btn" onclick="switchTab('tab_alloc', this)">2. 雙軌資產配置 &amp; 人生階段</button>
+      <button class="tab-btn" onclick="switchTab('tab_irr', this)">3. 高股息安全氣囊 &amp; IRR 精算</button>
+      <button class="tab-btn" onclick="switchTab('tab_dca', this)">4. ETF「停利不停扣」模擬器</button>
+      <button class="tab-btn" onclick="switchTab('tab_scanner', this)">5. 自選股技術面雙策略掃描</button>
+      <button class="tab-btn" onclick="switchTab('tab_check', this)">6. 進場前決策「三步驟」檢核</button>
+      <button class="tab-btn" onclick="switchTab('tab_nav', this)">7. 基金 / ETF 淨值組成</button>
+    </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: 資金面與風向儀表板 -->
+    <section id="tab_macro" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head-row">
+            <h2>五維度「資金面 × 風向」檢核</h2>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="macroSyncStatus" style="font-size:12px; color:var(--text-muted);">準備同步最新報價...</span>
+              <button class="btn btn-primary btn-sm" id="btnFetchMacro" onclick="fetchLiveMacroData()">🔄 立即抓取最新報價</button>
+            </div>
+          </div>
+          <p class="card-desc">整合 Yahoo Finance 與 TWSE 即時盤價動能檢核；修改任一數值將自動試算乖離與建議評分（評分選單仍可手動微調）。</p>
+
+          <div class="sub-box">
+            <div class="card-head"><strong style="font-size:13.5px;">① 外部資金：美元兌新台幣匯率 (TWD=X)</strong><span class="badge badge-blue" id="fxDateBadge">資金面・2分</span></div>
+            <div class="grid-4" style="margin-bottom:8px;">
+              <div><label>目前匯率</label><input type="number" id="fxCur" value="32.45" step="0.01" oninput="updateTabMacro(true, 'fx')"></div>
+              <div><label>20日均線</label><input type="number" id="fxMa20" value="32.38" step="0.01" oninput="updateTabMacro(true, 'fx')"></div>
+              <div><label>60日季線</label><input type="number" id="fxMa60" value="32.15" step="0.01" oninput="updateTabMacro(true, 'fx')"></div>
+              <div><label>季線乖離</label><input type="text" id="fxBias" readonly value="+0.93%"></div>
+            </div>
+            <select id="scoreFx" onchange="updateTabMacro(false)">
+              <option value="2">🟢 偏多（2分）：台幣升值跌破月季線（外資匯入）</option>
+              <option value="1" selected>🟡 中性（1分）：匯率在月線與季線間橫盤整理</option>
+              <option value="0">🔴 警戒（0分）：台幣急貶站上月季線（外資匯出）</option>
+            </select>
+          </div>
+
+          <div class="sub-box">
+            <div class="card-head"><strong style="font-size:13.5px;">② 內部活水：央行 M1B / M2 年增率</strong><span class="badge badge-blue">資金面・2分</span></div>
+            <div class="grid-3" style="margin-bottom:8px;">
+              <div><label>M1B 年增率 (%)</label><input type="number" id="m1bVal" value="4.85" step="0.05" oninput="updateTabMacro(true, 'm1')"></div>
+              <div><label>M2 年增率 (%)</label><input type="number" id="m2Val" value="5.40" step="0.05" oninput="updateTabMacro(true, 'm1')"></div>
+              <div><label>M1B - M2 剪刀差</label><input type="text" id="m1m2Diff" readonly value="-0.55%"></div>
+            </div>
+            <select id="scoreM1" onchange="updateTabMacro(false)">
+              <option value="2">🟢 黃金交叉（2分）：M1B &gt; M2（活期資金充沛）</option>
+              <option value="1" selected>🟡 中性（1分）：維持正成長但動能持平</option>
+              <option value="0">🔴 緊縮（0分）：M1B 轉負或明顯落後 M2</option>
+            </select>
+          </div>
+
+          <div class="sub-box">
+            <div class="card-head"><strong style="font-size:13.5px;">③ 盤面銀彈：加權指數成交金額（億元）</strong><span class="badge badge-blue" id="volDateBadge">資金面・2分</span></div>
+            <div class="grid-3" style="margin-bottom:8px;">
+              <div><label>最新成交金額</label><input type="number" id="volCur" value="3850" step="50" oninput="updateTabMacro(true, 'vol')"></div>
+              <div><label>20日均量</label><input type="number" id="volMa20" value="3600" step="50" oninput="updateTabMacro(true, 'vol')"></div>
+              <div><label>量能倍數</label><input type="text" id="volRatio" readonly value="1.07x"></div>
+            </div>
+            <select id="scoreVol" onchange="updateTabMacro(false)">
+              <option value="2" selected>🟢 溫和放量（2分）：量能維持 20 日均量以上</option>
+              <option value="1">🟡 量縮整理（1分）：量比 0.7x～1.0x 觀望</option>
+              <option value="0">🔴 窒息量或爆量長黑（0分）：動能退潮</option>
+            </select>
+          </div>
+
+          <div class="sub-box">
+            <div class="card-head"><strong style="font-size:13.5px;">④ 大盤風向：加權指數 (^TWII) 均線位階</strong><span class="badge badge-green" id="twiiDateBadge">風向面・2分</span></div>
+            <div class="grid-4" style="margin-bottom:8px;">
+              <div><label>最新收盤</label><input type="number" id="twiiCur" value="23100" step="50" oninput="updateTabMacro(true, 'twii')"></div>
+              <div><label>20日線</label><input type="number" id="twiiMa20" value="22850" step="50" oninput="updateTabMacro(true, 'twii')"></div>
+              <div><label>60日季線</label><input type="number" id="twiiMa60" value="22400" step="50" oninput="updateTabMacro(true, 'twii')"></div>
+              <div><label>季線乖離</label><input type="text" id="twiiBias" readonly value="+3.13%"></div>
+            </div>
+            <select id="scoreTwii" onchange="updateTabMacro(false)">
+              <option value="2" selected>🟢 多頭排列（2分）：指數站穩月線與季線之上</option>
+              <option value="1">🟡 均線糾結（1分）：指數在月線與季線之間</option>
+              <option value="0">🔴 空頭警訊（0分）：指數跌破月線與季線</option>
+            </select>
+          </div>
+
+          <div class="sub-box" style="margin-bottom:0;">
+            <div class="card-head"><strong style="font-size:13.5px;">⑤ 籌碼溫度：融資維持率與 KD(9,3,3) 檢核</strong><span class="badge badge-green">風向面・2分</span></div>
+            <div class="grid-3" style="margin-bottom:8px;">
+              <div><label>大盤融資維持率 (%)</label><input type="number" id="marginMaint" value="162.5" step="0.5" min="100" max="250" oninput="updateTabMacro(true, 'sent')"></div>
+              <div><label>大盤 KD(9,3,3) K 值</label><input type="number" id="twiiKVal" value="62.0" step="0.5" min="0" max="100" oninput="updateTabMacro(true, 'sent')"></div>
+              <div><label>情緒狀態判定</label><input type="text" id="sentStatusText" readonly value="溫和中性"></div>
+            </div>
+            <select id="scoreSent" onchange="updateTabMacro(false)">
+              <option value="2">🟢 健康換手（2分）：融資維持率 155%～170% 且 K 值未過熱</option>
+              <option value="1" selected>🟡 溫和樂觀（1分）：籌碼略為擁擠或 K 值偏高，宜逢回分批</option>
+              <option value="0">🔴 過熱或斷頭風險（0分）：K &gt; 85 過熱或維持率逼近 140%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>市場溫度計與動態配置建議</h2>
+          <p class="card-desc">根據資金面（滿分 6 分）與風向面（滿分 4 分）綜合計算當前市場操作溫度與建議現金水位。</p>
+          <div style="text-align:center; padding:10px 0 18px;">
+            <svg id="macroGaugeSvg" viewBox="0 0 320 190" style="max-width:340px; width:100%; height:auto;"></svg>
+          </div>
+          <div class="grid-3" style="margin-bottom:14px;">
+            <div class="kpi-box"><div class="kpi-label">資金面（錢堆動能）</div><div class="kpi-val" id="kpiMoneyScore">4 / 6 分</div></div>
+            <div class="kpi-box"><div class="kpi-label">風向面（趨勢情緒）</div><div class="kpi-val" id="kpiWindScore">3 / 4 分</div></div>
+            <div class="kpi-box"><div class="kpi-label">建議現金保留水位</div><div class="kpi-val" id="kpiCashLevel" style="color:var(--primary);">20%</div><div class="kpi-sub" id="kpiInvestLevel">可投入股市：80%</div></div>
+          </div>
+          <div id="macroVerdictBox" style="padding:14px; border-radius:12px; background:var(--emerald-bg); border-left:5px solid var(--emerald); margin-bottom:14px;">
+            <div id="macroVerdictTitle" style="font-weight:800; font-size:15px; color:var(--emerald); margin-bottom:4px;">🟢 穩健偏多環境（總分 7/10 分）</div>
+            <p id="macroVerdictDesc" style="margin:0; font-size:13px;">-</p>
+          </div>
+          <div class="sub-box" style="margin-bottom:0;">
+            <div class="card-head" style="margin-bottom:6px;"><strong style="font-size:13px;">⚡ 快速操作連動</strong></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-sm btn-primary" onclick="applyMacroCashToAlloc()">帶入建議現金水位至「資產配置」→</button>
+              <button class="btn btn-sm" onclick="resetMacroDefaults()">還原預設基準值</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 雙軌資產配置 -->
+    <section id="tab_alloc" class="panel">
+      <div class="card">
+        <div class="card-head-row">
+          <h2>雙軌資產配置 &amp; 人生階段模擬器</h2>
+          <button class="btn btn-sm btn-primary" onclick="applyMacroCashToAlloc(false)">🌡️ 套用分頁 1 建議現金水位</button>
+        </div>
+        <p class="card-desc">結合核心成長（市值型 ETF）、現金流引擎（高股息 ETF）與防禦安全氣囊（短債 / 現金），規劃長期資產藍圖與 10 年複利試算。</p>
+        <div class="btn-group">
+          <button class="btn btn-sm" onclick="setAllocPreset(50, 30, 20)">核心衛星 5:3:2</button>
+          <button class="btn btn-sm" onclick="setAllocPreset(20, 30, 50)">經典防禦 2:3:5</button>
+          <button class="btn btn-sm" onclick="setAllocPreset(70, 20, 10)">青年衝刺 7:2:1</button>
+          <button class="btn btn-sm" onclick="setAllocPreset(40, 40, 20)">壯年均衡 4:4:2</button>
+          <button class="btn btn-sm" onclick="setAllocPreset(30, 40, 30)">準退休防禦 3:4:3</button>
+          <button class="btn btn-sm" onclick="setAllocPreset(20, 50, 30)">退休現金流 2:5:3</button>
+        </div>
+        <div class="form-row">
+          <div><label>總投資預算（元）</label><input type="number" id="allocTotalCap" value="3000000" step="100000" min="0" oninput="updateTabAlloc()"></div>
+          <div><label>市值成長型比例（% 如 0050）</label><input type="number" id="allocGrowth" value="50" min="0" max="100" oninput="updateTabAlloc()"></div>
+          <div><label>高股息現金流比例（% 如 00919）</label><input type="number" id="allocDiv" value="30" min="0" max="100" oninput="updateTabAlloc()"></div>
+          <div><label>短債 / 彈性現金比例（% 如 00864B）</label><input type="number" id="allocCash" value="20" min="0" max="100" oninput="updateTabAlloc()"></div>
+        </div>
+        <details class="log-details" style="margin-top:0; margin-bottom:12px;">
+          <summary>⚙️ 進階報酬與殖利率假設微調（預設：成長 2.5%/9.5%、高息 8.0%/7.2%、債現 3.5%/3.5%）</summary>
+          <div class="grid-3" style="margin-top:10px;">
+            <div class="grid-2-tight">
+              <div><label>成長殖利率 (%)</label><input type="number" id="allocGYld" value="2.5" step="0.1" oninput="updateTabAlloc()"></div>
+              <div><label>成長年化 (%)</label><input type="number" id="allocGRet" value="9.5" step="0.1" oninput="updateTabAlloc()"></div>
+            </div>
+            <div class="grid-2-tight">
+              <div><label>高息殖利率 (%)</label><input type="number" id="allocDYld" value="8.0" step="0.1" oninput="updateTabAlloc()"></div>
+              <div><label>高息年化 (%)</label><input type="number" id="allocDRet" value="7.2" step="0.1" oninput="updateTabAlloc()"></div>
+            </div>
+            <div class="grid-2-tight">
+              <div><label>債現配息率 (%)</label><input type="number" id="allocCYld" value="3.5" step="0.1" oninput="updateTabAlloc()"></div>
+              <div><label>債現年化 (%)</label><input type="number" id="allocCRet" value="3.5" step="0.1" oninput="updateTabAlloc()"></div>
+            </div>
+          </div>
+        </details>
+        <div class="sub-box">
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+            <span>資產結構比例條（藍：成長 ｜ 綠：高股息 ｜ 灰：防禦現金）</span>
+            <span id="allocSumNote" style="color:var(--text-muted);">-</span>
+          </div>
+          <div class="bar-wrap" style="height:24px;">
+            <div id="barAllocG" style="background:#2563eb; width:50%;"></div>
+            <div id="barAllocD" style="background:#10b981; width:30%;"></div>
+            <div id="barAllocC" style="background:#64748b; width:20%;"></div>
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="kpi-box"><div class="kpi-label">市值成長配置金額</div><div class="kpi-val" id="allocGrowthAmt" style="color:var(--primary);">-</div><div class="kpi-sub" id="allocGrowthSub">-</div></div>
+          <div class="kpi-box"><div class="kpi-label">高股息配置金額</div><div class="kpi-val" id="allocDivAmt" style="color:var(--emerald);">-</div><div class="kpi-sub" id="allocDivSub">-</div></div>
+          <div class="kpi-box"><div class="kpi-label">防禦現金彈藥庫</div><div class="kpi-val" id="allocCashAmt">-</div><div class="kpi-sub" id="allocCashSub">-</div></div>
+          <div class="kpi-box"><div class="kpi-label">預估年領股息 / 10年複利</div><div class="kpi-val pos" id="allocEstAnnDiv">-</div><div class="kpi-sub" id="allocEstMonDiv">-</div><div class="kpi-sub">預期年化：<strong id="allocEstCagr">-</strong> ｜ 10年後約 <strong id="alloc10Yr">-</strong></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 高股息安全氣囊 & IRR 精算 -->
+    <section id="tab_irr" class="panel">
+      <div class="card">
+        <div class="card-head-row">
+          <h2>高股息安全氣囊 &amp; IRR 長期複利精算</h2>
+          <span class="badge badge-blue" id="irrTickerTag">自訂試算標的</span>
+        </div>
+        <p class="card-desc">試算長期領息累積的成本安全氣囊厚度與內部報酬率（IRR），支援由第 7 分頁淨值組成一鍵帶入標的數據（含 0 配息累積型精算）。</p>
+        <div class="form-row">
+          <div><label>買進均價（元）</label><input type="number" id="buyPrice" value="23.05" step="0.01" min="0.01" oninput="updateTabIRR()"></div>
+          <div><label>預估年配息（元 / 股）</label><input type="number" id="annDiv" value="2.05" step="0.01" min="0" oninput="updateTabIRR()"></div>
+          <div><label>初始投入張數（1張=1000股）</label><input type="number" id="irrLots" value="10" min="0.1" step="1" oninput="updateTabIRR()"></div>
+          <div><label>持有年數（年）</label><input type="number" id="irrYears" value="10" min="1" max="30" oninput="updateTabIRR()"></div>
+          <div><label>期末預估股價漲跌幅（%）</label><input type="number" id="irrEndChg" value="0" step="5" min="-95" max="500" oninput="updateTabIRR()"></div>
+        </div>
+        <label class="check-item" style="margin-bottom:12px;">
+          <input type="checkbox" id="irrReinvest" checked onchange="updateTabIRR()">
+          <span><strong>開啟「股息自動再投入」複利模式</strong>（將每年配息自動買回增加張數）</span>
+        </label>
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="kpi-box"><div class="kpi-label">初始投入本金</div><div class="kpi-val" id="irrKpiCost">-</div><div class="kpi-sub" id="irrKpiEffCost">領息後實質成本：-</div></div>
+          <div class="kpi-box"><div class="kpi-label">年化殖利率 / 回本年數</div><div class="kpi-val pos" id="irrKpiYield">-</div><div class="kpi-sub" id="irrKpiPayback">-</div></div>
+          <div class="kpi-box"><div class="kpi-label">累積領息總額（安全氣囊）</div><div class="kpi-val" id="irrKpiTotalDiv" style="color:var(--primary);">-</div><div class="kpi-sub" id="irrKpiCushionPct">-</div></div>
+          <div class="kpi-box"><div class="kpi-label">期末總資產 / 年化 IRR</div><div class="kpi-val" id="irrKpiEndVal">-</div><div class="kpi-sub" id="irrKpiRate">-</div></div>
+        </div>
+        <div class="svg-box" style="margin-bottom:14px;">
+          <svg id="irrSvg" viewBox="0 0 820 220" style="width:100%; height:auto; display:block;"></svg>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>年度</th><th>期末持有張數</th><th>當年度領息</th><th>累積領息（成本保護%）</th><th>期末總資產</th></tr></thead>
+            <tbody id="irrTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ETF「停利不停扣」優化策略回測模擬器 -->
+    <section id="tab_dca" class="panel">
+      <div class="card">
+        <h2>市值型 / 成長型 ETF「停利不停扣」優化策略回測模擬器</h2>
+        <p class="card-desc">透過「留底倉部分減碼」、「3:5:2 分三批回檔低接」、「保留現金停泊生息」與「半年線趨勢護城河」，精確模擬真實資金效率與最大回撤。</p>
+        <div class="form-row">
+          <div><label>每月定期定額金額（元）</label><input type="number" id="dcaAmt" value="10000" step="1000" min="1000" oninput="updateTabDCA()"></div>
+          <div><label>回測總月數（108 個月 = 9 年）</label><input type="number" id="dcaMonths" value="108" step="12" min="12" max="180" oninput="updateTabDCA()"></div>
+          <div><label>波段停利目標報酬率（%）</label><input type="number" id="tpTarget" value="25" step="1" min="5" max="100" oninput="updateTabDCA()"></div>
+          <div>
+            <label>回測標的 / 市場行情劇本</label>
+            <select id="marketScenario" onchange="updateTabDCA()">
+              <option value="real_0050" selected>📈 0050 元大台灣50（真實歷史走勢）</option>
+              <option value="real_006208">📈 006208 富邦台50（真實歷史走勢）</option>
+              <option value="real_00878">🛡️ 00878 國泰永續高股息（真實歷史走勢）</option>
+              <option value="real_00919">🛡️ 00919 群益台灣精選高息（真實歷史走勢）</option>
+              <option value="real_0056">🛡️ 0056 元大高股息（真實歷史走勢）</option>
+              <option value="real_00713">🛡️ 00713 元大台灣高息低波（真實歷史走勢）</option>
+              <option value="shock">🧪 模擬劇本：系統性風險回檔 30% 後復甦</option>
+              <option value="bull">🧪 模擬劇本：穩健多頭震盪走高</option>
+              <option value="range">🧪 模擬劇本：大區間箱型來回震盪</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="background:var(--surface-alt); border:1px solid #dbeafe; border-radius:11px; padding:14px; margin-bottom:14px;">
+          <div style="font-size:13px; font-weight:700; color:var(--primary); margin-bottom:10px;">🎛️ 策略優化開關（解決「清光母金錯過主升段」與「保留現金閒置」問題）</div>
+          <div class="form-row" style="margin-bottom:6px;">
+            <div>
+              <label>① 每次停利減碼賣出比例</label>
+              <select id="tpSellRatio" onchange="updateTabDCA()">
+                <option value="50" selected>賣出 50%（保留一半底倉續滾複利）</option>
+                <option value="30">賣出 30%（保留 70% 核心底倉）</option>
+                <option value="100">賣出 100%（傳統全數清倉歸零）</option>
+              </select>
+            </div>
+            <div>
+              <label>② 3:5:2 回檔倒回低接門檻</label>
+              <select id="dipBuyPct" onchange="updateTabDCA()">
+                <option value="10" selected>分3批(3:5:2)：每跌 10% 加碼 (-10%/-20%/-30%)</option>
+                <option value="8">分3批(3:5:2)：每跌 8% 加碼 (-8%/-16%/-24%)</option>
+                <option value="12">分3批(3:5:2)：每跌 12% 加碼 (-12%/-24%/-36%)</option>
+                <option value="0">關閉（落袋現金只出不進）</option>
+              </select>
+            </div>
+            <div>
+              <label>③ 保留現金停泊年化利率（%）</label>
+              <input type="number" id="cashYieldRate" value="2.0" step="0.1" min="0" max="15" oninput="updateTabDCA()">
+            </div>
+            <div style="display:flex; align-items:center; padding-top:14px;">
+              <label class="check-item" style="margin-bottom:0; font-weight:600; font-size:12.5px;">
+                <input type="checkbox" id="useMaGuard" checked onchange="updateTabDCA()">
+                <span>④ <strong>半年線護城河</strong>：跌破 6 月均線才減碼</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="dcaRealInfo" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#1e40af; margin-bottom:14px; line-height:1.55;">
+          ⏳ 準備載入 0050 真實歷史月線走勢...
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-box"><div class="kpi-label">累積投入本金</div><div class="kpi-val" id="dcaPrincipal">$1,080,000</div><div class="kpi-sub" id="dcaPeriodSub">每月紀律扣款總額</div></div>
+          <div class="kpi-box"><div class="kpi-label">優化策略期末總資產</div><div class="kpi-val" id="tpFinalVal" style="color:var(--primary);">-</div><div class="kpi-sub" id="tpTriggerInfo">停利 0 次 / 低接 0 次</div></div>
+          <div class="kpi-box"><div class="kpi-label">單純抱上抱下期末資產</div><div class="kpi-val" id="bhFinalVal">-</div><div class="kpi-sub" id="bhReturnInfo">總報酬率 -</div></div>
+          <div class="kpi-box"><div class="kpi-label">策略超額差異 / 最大回撤</div><div class="kpi-val" id="dcaDiff">-</div><div class="kpi-sub" id="tpLockedCash">保留現金：-</div><div class="kpi-sub" id="dcaMddInfo">MDD 比較：-</div></div>
+        </div>
+
+        <div class="svg-box" style="margin-top:14px;">
+          <svg id="dcaSvg" viewBox="0 0 960 330" style="width:100%; height:auto; display:block;"></svg>
+        </div>
+
+        <details class="log-details" id="dcaLogDetails">
+          <summary id="dcaLogSummary">📋 檢視完整停利減碼與 3:5:2 回檔低接明細（0 筆）</summary>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table>
+              <thead><tr><th>月份</th><th style="text-align:center;">操作類型</th><th>當月價格</th><th>觸發條件</th><th>交易金額</th><th>操作後總資產</th></tr></thead>
+              <tbody id="dcaLogBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 5: 自選股技術面雙策略掃描 -->
+    <section id="tab_scanner" class="panel">
+      <div class="card">
+        <div class="card-head-row">
+          <h2>自選股技術面雙策略掃描器</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="resetDefaultScanList()">↺ 還原預設清單</button>
+            <button class="btn btn-primary btn-sm" id="btnRunScan" onclick="runWatchlistScan()">🔎 立即執行技術面掃描</button>
+          </div>
+        </div>
+        <p class="card-desc">4 檔並行加速反查中文名稱，計算 5/10/20/60 日均線排列、20 日量比、KD(9,3,3)、RSI(14) 與季線乖離率。</p>
+        <div style="margin-bottom:12px;">
+          <label>自選股 / ETF 代號清單（以逗號或空白分隔，自動儲存於本機）</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="scanInput" value="0050, 00919, 00878, 00918, 2330, 6147, 1537, 3005, 3213, 3416" onkeydown="if(event.key==='Enter') runWatchlistScan()" onchange="saveScanWatchlist()" style="flex:1;">
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="kpi-box" style="text-align:center;"><div class="kpi-label">🚀 多頭順勢波段</div><div class="kpi-val pos" id="scanCountBull">0 檔</div></div>
+          <div class="kpi-box" style="text-align:center;"><div class="kpi-label">🟢 超跌低接觀察</div><div class="kpi-val" style="color:var(--primary);" id="scanCountDip">0 檔</div></div>
+          <div class="kpi-box" style="text-align:center;"><div class="kpi-label">🔴 弱勢整理避開</div><div class="kpi-val neg" id="scanCountWeak">0 檔</div></div>
+        </div>
+        <div class="toolbar-row" id="scanFilterBar">
+          <button class="btn btn-pill active" onclick="setScanFilter('all', this)">全部</button>
+          <button class="btn btn-pill" onclick="setScanFilter('bull', this)">🚀 多頭波段</button>
+          <button class="btn btn-pill" onclick="setScanFilter('dip', this)">🟢 超跌低接</button>
+          <button class="btn btn-pill" onclick="setScanFilter('neutral', this)">🟡 觀望整理</button>
+          <button class="btn btn-pill" onclick="setScanFilter('weak', this)">🔴 弱勢避開</button>
+        </div>
+        <div id="scanResultBox"><div style="color:var(--text-muted); font-size:13px; padding:10px 0;">點擊右上角按鈕開始掃描最新日線技術位階。</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: 進場前決策「三步驟」檢核 -->
+    <section id="tab_check" class="panel">
+      <div class="card">
+        <div class="card-head-row">
+          <h2>進場前決策「三步驟」紀律檢核</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="copyChecklistReport()">📋 複製檢核紀錄</button>
+            <button class="btn btn-sm" onclick="resetChecklist()">重置檢核表</button>
+          </div>
+        </div>
+        <p class="card-desc">自動同步分頁 1 大盤溫度計與分頁 7 標的淨值估值，每次單筆進場或大額加碼前逐項核對。</p>
+        <div class="grid-2-tight" style="margin-bottom:12px;">
+          <div><label>評估標的代號 / 名稱</label><input type="text" id="chkTicker" placeholder="例如：00918 或 2330 台積電" oninput="saveChecklistState()"></div>
+          <div>
+            <label>操作定位</label>
+            <select id="chkRole" onchange="saveChecklistState()">
+              <option value="高息現金流（存股領息）">高息現金流（存股領息）</option>
+              <option value="核心成長（市值長期持有）">核心成長（市值長期持有）</option>
+              <option value="順勢波段（嚴設停利停損）">順勢波段（嚴設停利停損）</option>
+            </select>
+          </div>
+        </div>
+        <div class="sub-box">
+          <strong>步驟一：大盤資金面與風向檢核</strong>
+          <div class="context-strip" id="chkMacroSync">⏳ 同步分頁 1 市場溫度計...</div>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>已檢視第 1 分頁「市場溫度計」，目前投入比例未超過建議股市水位上限。</span></label>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>確認帳上已保留足夠的彈性現金（或短債安全氣囊）供未來回檔低接使用。</span></label>
+        </div>
+        <div class="sub-box">
+          <strong>步驟二：標的體質與淨值估值檢核</strong>
+          <div class="context-strip" id="chkNavSync">⏳ 同步分頁 7 淨值組成診斷...</div>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>若是 ETF／基金，已於第 7 分頁確認折溢價率未超過 +1.0%，且平準金配息結構健康。</span></label>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>若是個股，已確認營收獲利與毛利率無結構性衰退，且非單純消息面拉抬。</span></label>
+        </div>
+        <div class="sub-box">
+          <strong>步驟三：技術位階與分批資金控管</strong>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>已設定 3:5:2 分批進場價格帶（或每跌 10% 加碼規則），絕不於單一高點一次滿倉。</span></label>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>已預先寫好出場或減碼劇本（如跌破半年線減碼 50% 或設定明確停損點）。</span></label>
+        </div>
+        <div id="checkVerdictBox" style="padding:14px; border-radius:12px; background:var(--rose-bg); border-left:5px solid var(--rose);">
+          <div id="checkVerdictTitle" style="font-weight:800; font-size:14.5px; color:var(--rose); margin-bottom:4px;">🔴 條件不足：建議保持現金觀望</div>
+          <div id="checkScoreText" style="font-size:13px; color:var(--text);">0 / 6 項通過（準備度 0%）</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: 基金 / ETF 淨值組成 -->
+    <section id="tab_nav" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head-row">
+            <h2>個別基金 / ETF 淨值組成拆解器</h2>
+            <button class="btn btn-primary btn-sm" id="btnFetchNavMkt" onclick="lookupFundOrEtf()">🔄 查詢 / 更新最新數據</button>
+          </div>
+          <p class="card-desc">依「基本面額 ＋ 收益平準金 ＋ 資本損益平準金」拆解淨值，支援 40+ 檔主動式／高息／市值 ETF 自動查詢。</p>
+          <datalist id="fundPresetList">
+            <option value="00406A 主動中信台灣收益">
+            <option value="00984A 主動安聯台灣高息">
+            <option value="00980A 主動野村臺灣優選">
+            <option value="00981A 主動統一台股增長">
+            <option value="00982A 主動群益台灣強棒">
+            <option value="00985A 主動野村台灣50">
+            <option value="00917 中信特選金融">
+            <option value="00918 大華優利高填息30">
+            <option value="00919 群益台灣精選高息">
+            <option value="00878 國泰永續高股息">
+            <option value="0056 元大高股息">
+            <option value="00713 元大台灣高息低波">
+            <option value="00915 凱基優選高股息30">
+            <option value="00929 復華台灣科技優息">
+            <option value="00939 統一台灣高息動能">
+            <option value="00940 元大台灣價值高息">
+            <option value="00934 中信成長高股息">
+            <option value="00936 台新永續高息中小">
+            <option value="00944 野村趨勢動能高息">
+            <option value="00946 群益科技高息成長">
+            <option value="00900 富邦特選高股息30">
+            <option value="00891 中信關鍵半導體">
+            <option value="00892 富邦台灣半導體">
+            <option value="00927 群益半導體收益">
+            <option value="00930 永豐ESG低碳高息">
+            <option value="00932 兆豐永續高息等權">
+            <option value="00907 永豐優息存股">
+            <option value="00888 永豐台灣ESG">
+            <option value="0050 元大台灣50">
+            <option value="006208 富邦台50">
+            <option value="00922 國泰台灣領袖50">
+            <option value="00923 群益台ESG低碳50">
+            <option value="00935 野村臺灣新科技50">
+            <option value="009816 凱基台灣TOP50">
+            <option value="00757 統一FANG+">
+            <option value="00830 國泰費城半導體">
+            <option value="00881 國泰台灣5G+">
+            <option value="00941 中信上游半導體">
+            <option value="00679B 元大美債20年">
+            <option value="00687B 國泰20年美債">
+            <option value="00937B 群益ESG投等債20+">
+            <option value="00864B 中信美國公債0-1">
+            <option value="安聯台灣科技基金（共同基金）">
+            <option value="野村優質基金（共同基金）">
+            <option value="統一黑馬基金（共同基金）">
+            <option value="摩根台灣增長基金（共同基金）">
+            <option value="復華中小精選基金（共同基金）">
+            <option value="聯博全球高收益債券基金（共同基金）">
+            <option value="貝萊德世界科技基金（共同基金）">
+            <option value="富蘭克林坦伯頓科技基金（共同基金）">
+          </datalist>
+          <div class="btn-group">
+            <button class="btn btn-sm" onclick="quickLookupCode('00406A')">00406A</button>
+            <button class="btn btn-sm" onclick="quickLookupCode('00984A')">00984A</button>
+            <button class="btn btn-sm" onclick="quickLookupCode('00918')">00918</button>
+            <button class="btn btn-sm" onclick="quickLookupCode('00919')">00919</button>
+            <button class="btn btn-sm" onclick="quickLookupCode('00878')">00878</button>
+            <button class="btn btn-sm" onclick="quickLookupCode('0056')">0056</button>
+            <button class="btn btn-sm" onclick="quickLookupCode('00927')">00927</button>
+            <button class="btn btn-sm" onclick="setNavPreset('安聯台灣科技基金（共同基金）', 10, 1.50, 165.00, 176.50, 0, 480, '不配息', '無 (累積型)')">共同基金範本</button>
+          </div>
+          <div id="navFetchMsg" style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height:1.45;">輸入代號按 Enter 或點右側查詢，即可自動抓取名稱、市價、總市值與除息頻率。</div>
+          <div style="margin-bottom:12px;">
+            <label>基金 / ETF 代號或名稱</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="navTicker" list="fundPresetList" value="00918 大華優利高填息30" onkeydown="if(event.key==='Enter'){ event.preventDefault(); lookupFundOrEtf(); }" onchange="lookupFundOrEtf()" style="flex:1;">
+              <button class="btn btn-primary btn-sm" onclick="lookupFundOrEtf()">🔍 查詢</button>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div><label>目前市價（元）</label><input type="number" id="navMarketPrice" value="30.18" step="0.01" min="0" oninput="updateTabNAV()"></div>
+            <div><label>預估年配息（元）</label><input type="number" id="navEstDiv" value="4.19" step="0.01" min="0" oninput="updateTabNAV()"></div>
+            <div><label>總市值 / 規模（億元）</label><input type="number" id="navAum" value="620.0" step="1" min="0" oninput="updateTabNAV()"></div>
+          </div>
+          <div class="grid-2-tight" style="margin-bottom:12px;">
+            <div>
+              <label>配息頻率</label>
+              <select id="navDivFreq" onchange="onNavFreqChange()">
+                <option value="季配" selected>季配 (4次/年)</option>
+                <option value="月配">月配 (12次/年)</option>
+                <option value="雙月配">雙月配 (6次/年)</option>
+                <option value="半年配">半年配 (2次/年)</option>
+                <option value="年配">年配 (1次/年)</option>
+                <option value="不配息">不配息 (累積型)</option>
+              </select>
+            </div>
+            <div><label>除息月份</label><input type="text" id="navDivMonths" value="3、6、9、12月" oninput="updateTabNAV()"></div>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div><label style="color:#475569;">① 基本面額 (元)</label><input type="number" id="navPar" value="15.00" step="0.01" oninput="updateTabNAV()"></div>
+            <div><label style="color:#059669;">② 收益平準金 (元)</label><input type="number" id="navIncomeEq" value="1.15" step="0.01" oninput="updateTabNAV()"></div>
+            <div><label style="color:#2563eb;">③ 資本損益平準金 (元)</label><input type="number" id="navCapEq" value="14.03" step="0.01" oninput="updateTabNAV()"></div>
+          </div>
+          <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:9px; padding:10px 12px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="flex:1; min-width:160px;">
+              <label>💡 已知官網公告總淨值？反推資本損益平準金：</label>
+              <input type="number" id="navKnownTotal" placeholder="輸入投信公告總淨值" step="0.01">
+            </div>
+            <button class="btn btn-sm" onclick="calcCapEqFromTotal()">自動反推計算</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>淨值結構診斷與配息續航力評估</h2>
+          <p class="card-desc">檢視「面額・收益平準金・資本損益平準金」黃金三角結構，避開破發縮水與高溢價風險。</p>
+          <div class="sub-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <span>淨值三大組成結構比例條</span>
+              <span id="navTotalDisp" style="color:var(--primary);">合計淨值：$30.18</span>
+            </div>
+            <div class="bar-wrap" style="height:22px; margin:6px 0 10px;">
+              <div id="barNavPar" style="background:#64748b; width:50%;"></div>
+              <div id="barNavInc" style="background:#10b981; width:4%;"></div>
+              <div id="barNavCap" style="background:#2563eb; width:46%;"></div>
+            </div>
+            <div id="navLegendText" style="font-size:12px; color:var(--text-muted); line-height:1.6;">-</div>
+          </div>
+          <div class="grid-2-tight" style="margin-bottom:12px;">
+            <div class="kpi-box"><div class="kpi-label">單位淨值 / 折溢價檢核</div><div class="kpi-val" id="kpiNavVal">$30.18</div><div id="kpiNavPremBadge"></div></div>
+            <div class="kpi-box"><div class="kpi-label">可分配資源合計 (②+③)</div><div class="kpi-val pos" id="kpiNavPool">$15.18</div><div class="kpi-sub" id="kpiNavPoolRatio">佔淨值 50.3%</div></div>
+            <div class="kpi-box"><div class="kpi-label">平準金可支應年數</div><div class="kpi-val" id="kpiNavYears">3.62 年</div><div class="kpi-sub" id="kpiNavYield">殖利率 13.88%</div></div>
+            <div class="kpi-box"><div class="kpi-label">收益平準金佔比 (節稅)</div><div class="kpi-val" id="kpiNavTaxFree">7.6%</div><div class="kpi-sub">佔可分配資源比例</div></div>
+          </div>
+          <div id="navVerdictBox" style="padding:12px 14px; border-radius:12px; background:var(--emerald-bg); border-left:5px solid var(--emerald); margin-bottom:12px;">
+            <div id="navVerdictTitle" style="font-weight:800; font-size:14px; color:var(--emerald); margin-bottom:3px;">🟢 雙引擎配息充足</div>
+            <p id="navVerdictDesc" style="margin:0; font-size:12.5px;">-</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" style="flex:1;" onclick="saveNavRecord()">＋ 加入比較表</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="sendNavToIRR()">帶入 IRR 精算 →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row" style="margin-bottom:10px;">
+          <div>
+            <h2>多檔基金 / ETF 淨值組成橫向比較表（儲存於本機）</h2>
+            <p class="card-desc" style="margin-bottom:0;">↔️ 支援橫式左右滑動檢視 13 欄完整數據（首欄鎖定名稱）、排序篩選與每批 4 檔並行更新。</p>
+          </div>
+          <div class="btn-group" style="margin-bottom:0;">
+            <button class="btn btn-primary btn-sm" id="btnRefreshAllNav" onclick="refreshAllNavRecords()">🔄 一次更新全部基金最新數據</button>
+            <button class="btn btn-sm" onclick="loadAllBuiltInFunds()">📥 載入全部內建基金/ETF</button>
+            <button class="btn btn-sm" onclick="exportNavTableCSV()">📤 匯出 CSV</button>
+            <button class="btn btn-sm" onclick="resetDefaultNavRecords()">↺ 還原預設</button>
+            <button class="btn btn-sm btn-danger" onclick="clearNavRecords()">清空</button>
+          </div>
+        </div>
+        <div class="toolbar-row">
+          <input type="text" id="navSearchInput" placeholder="🔎 搜尋代號或名稱..." oninput="renderNavRecords()" style="max-width:210px; padding:6px 10px; font-size:12.5px;">
+          <select id="navFreqFilter" onchange="renderNavRecords()" style="max-width:140px; padding:6px 10px; font-size:12.5px;">
+            <option value="all">全部頻率</option>
+            <option value="月配">月配</option>
+            <option value="雙月配">雙月配</option>
+            <option value="季配">季配</option>
+            <option value="半年配">半年配</option>
+            <option value="年配">年配</option>
+            <option value="不配息">不配息</option>
+          </select>
+          <select id="navSortSelect" onchange="renderNavRecords()" style="max-width:240px; padding:6px 10px; font-size:12.5px;">
+            <option value="default">排序：預設清單順序</option>
+            <option value="stdYears_desc">排序：基準化支應年數 高→低</option>
+            <option value="yield_desc">排序：預估殖利率 高→低</option>
+            <option value="aum_desc">排序：總市值規模 高→低</option>
+            <option value="poolRatio_desc">排序：可分配佔比 高→低</option>
+            <option value="prem_asc">排序：折溢價 低→高（找折價）</option>
+          </select>
+        </div>
+        <div id="navAvgBenchmarkBanner" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#1e40af; margin-bottom:12px; line-height:1.55;"></div>
+        <div class="table-wrap">
+          <table class="nav-table">
+            <thead>
+              <tr>
+                <th>基金 / ETF 名稱</th>
+                <th style="text-align:center;">配息頻率 / 月份</th>
+                <th>總市值 (規模)</th>
+                <th>市價 / 淨值</th>
+                <th>折溢價</th>
+                <th>① 面額</th>
+                <th>② 收益平準金</th>
+                <th>③ 資本損益平準金</th>
+                <th>可分配佔比</th>
+                <th>預估殖利率 / 支應年數</th>
+                <th>基準化支應年數</th>
+                <th style="text-align:left;">配息結構判定</th>
+                <th style="text-align:center;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="navCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="toastEl" class="toast"></div>
+
+  <script>
+
+  // ====== Safe Storage Wrapper ======
+  const safeStorage = {
+    getItem(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    setItem(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} },
+    removeItem(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  // ====== Core Utilities ======
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function parseNum(id, fallback = 0) {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const v = parseFloat(el.value);
+    return Number.isFinite(v) ? v : fallback;
+  }
+  function showToast(msg) {
+    const el = document.getElementById('toastEl');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  function fmtMoney(v) {
+    if (v == null || !Number.isFinite(v)) return '$0';
+    const sign = v < 0 ? '-' : '';
+    return sign + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
+  }
+  function fmtDec(v, d = 2) {
+    if (v == null || !Number.isFinite(v)) return Number(0).toFixed(d);
+    return Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function tsToTaipeiDate(sec) {
+    const dt = new Date((sec + 8 * 3600) * 1000);
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(dt.getUTCDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+  function getPastDateStr(daysAgo) {
+    const dt = new Date(Date.now() - daysAgo * 86400000);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+  async function fetchWithTimeout(url, ms = 7500) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      return await fetch(url, { signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // ====== Smart Multi-Proxy JSON Fetcher ======
+  let lastGoodProxyIdx = 0;
+  async function fetchJsonViaProxy(targetUrl, timeoutMs = 7500) {
+    const loaders = [
+      async () => {
+        const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), timeoutMs);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const w = await r.json();
+        if (!w || !w.contents) throw new Error('Empty proxy contents');
+        return JSON.parse(w.contents);
+      },
+      async () => {
+        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), timeoutMs);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      },
+      async () => {
+        const r = await fetchWithTimeout('https://corsproxy.io/?url=' + encodeURIComponent(targetUrl), timeoutMs);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      }
+    ];
+    const order = [];
+    for (let i = 0; i < loaders.length; i++) order.push((lastGoodProxyIdx + i) % loaders.length);
+    for (const idx of order) {
+      try {
+        const data = await loaders[idx]();
+        if (data) {
+          lastGoodProxyIdx = idx;
+          return data;
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function fetchYahooChart(symbol, range = '6mo', interval = '1d') {
+    const targetUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?range=' + range + '&interval=' + interval;
+    const json = await fetchJsonViaProxy(targetUrl, 7500);
+    const res = json && json.chart && json.chart.result && json.chart.result[0];
+    if (!res) return null;
+    const ts = res.timestamp || [];
+    const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+    const bars = [];
+    for (let i = 0; i < ts.length; i++) {
+      const c = q.close && q.close[i];
+      if (c != null && !isNaN(c) && Number(c) > 0) {
+        bars.push({
+          date: tsToTaipeiDate(ts[i]),
+          open: Number((q.open && q.open[i]) || c),
+          high: Number((q.high && q.high[i]) || c),
+          low: Number((q.low && q.low[i]) || c),
+          close: Number(c),
+          volume: Number((q.volume && q.volume[i]) || 0)
+        });
+      }
+    }
+    return bars.length > 0 ? { symbol, meta: res.meta || {}, bars } : null;
+  }
+
+  async function fetchSingleStockHistory(rawCode) {
+    const code = String(rawCode || '').replace(/\.TWO?$/i, '').trim().toUpperCase();
+    for (const sym of [code + '.TW', code + '.TWO']) {
+      const y = await fetchYahooChart(sym, '6mo', '1d');
+      if (y && y.bars.length >= 5) return y;
+    }
+    const start200 = getPastDateStr(200);
+    const fmUrl = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(code) + '&start_date=' + start200;
+    const res = await fetchWithTimeout(fmUrl, 7500);
+    if (res.ok) {
+      const json = await res.json();
+      if (json && Array.isArray(json.data) && json.data.length >= 5) {
+        const bars = json.data.filter(r => Number(r.close) > 0).map(r => ({
+          date: r.date,
+          open: Number(r.open) || Number(r.close),
+          high: Number(r.max) || Number(r.close),
+          low: Number(r.min) || Number(r.close),
+          close: Number(r.close),
+          volume: Number(r.Trading_Volume) || 0
+        }));
+        if (bars.length > 0) return { symbol: code, meta: {}, bars };
+      }
+    }
+    throw new Error('No history found for ' + code);
+  }
+
+  function calcSimpleMA(bars, n) {
+    if (!bars || bars.length === 0) return 0;
+    const slice = bars.slice(-Math.min(n, bars.length));
+    return slice.reduce((a, b) => a + b.close, 0) / slice.length;
+  }
+
+  function calcKD(bars, period = 9) {
+    let kVal = 50, dVal = 50;
+    for (let i = 0; i < bars.length; i++) {
+      const start = Math.max(0, i - (period - 1));
+      let hi = -Infinity, lo = Infinity;
+      for (let j = start; j <= i; j++) {
+        if (bars[j].high > hi) hi = bars[j].high;
+        if (bars[j].low < lo) lo = bars[j].low;
+      }
+      const rsv = (hi > lo) ? ((bars[i].close - lo) / (hi - lo)) * 100 : 50;
+      kVal = (2 / 3) * kVal + (1 / 3) * rsv;
+      dVal = (2 / 3) * dVal + (1 / 3) * kVal;
+    }
+    return { k: kVal, d: dVal };
+  }
+
+  function calcRSI(bars, period = 14) {
+    if (!bars || bars.length < 2) return 50;
+    let avgGain = 0, avgLoss = 0;
+    const initEnd = Math.min(period, bars.length - 1);
+    for (let i = 1; i <= initEnd; i++) {
+      const diff = bars[i].close - bars[i - 1].close;
+      if (diff >= 0) avgGain += diff;
+      else avgLoss -= diff;
+    }
+    avgGain /= Math.max(1, initEnd);
+    avgLoss /= Math.max(1, initEnd);
+    for (let i = initEnd + 1; i < bars.length; i++) {
+      const diff = bars[i].close - bars[i - 1].close;
+      const gain = diff > 0 ? diff : 0;
+      const loss = diff < 0 ? -diff : 0;
+      avgGain = (avgGain * (period - 1) + gain) / period;
+      avgLoss = (avgLoss * (period - 1) + loss) / period;
+    }
+    if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+    const rs = avgGain / avgLoss;
+    return 100 - (100 / (1 + rs));
+  }
+
+  // ====== Tab Navigation ======
+  let scannerHasRunOnce = false;
+  let navTableRefreshedOnce = false;
+  const TAB_ORDER = ['tab_macro', 'tab_alloc', 'tab_irr', 'tab_dca', 'tab_scanner', 'tab_check', 'tab_nav'];
+  const TAB_MOBILE_TITLES = {
+    tab_macro: '1. 資金面與風向儀表板',
+    tab_alloc: '2. 雙軌資產配置 & 人生階段',
+    tab_irr: '3. 高股息安全氣囊 & IRR 精算',
+    tab_dca: '4. ETF「停利不停扣」模擬器',
+    tab_scanner: '5. 自選股技術面雙策略掃描',
+    tab_check: '6. 進場前決策「三步驟」檢核',
+    tab_nav: '7. 基金 / ETF 淨值組成'
+  };
+
+  function switchTab(id, btnEl, mobileTitle) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+
+    const idx = TAB_ORDER.indexOf(id);
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+
+    const mTitle = document.getElementById('mobileHeaderTitle');
+    if (mTitle) mTitle.textContent = mobileTitle || TAB_MOBILE_TITLES[id] || '';
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (id === 'tab_dca') updateTabDCA();
+    if (id === 'tab_scanner' && !scannerHasRunOnce) runWatchlistScan();
+    if (id === 'tab_check') syncChecklistContext();
+    if (id === 'tab_nav') {
+      updateTabNAV();
+      if (!navTableRefreshedOnce) refreshAllNavRecords();
+    }
+  }
+
+  // ====== TAB 1: 資金面與風向儀表板 ======
+  let latestMacroState = { total: 7, cashPct: 20, title: '🟢 穩健偏多環境' };
+
+  function updateTabMacro(autoScore = false, changedDim = '') {
+    const fxCur = parseNum('fxCur', 32.45);
+    const fxMa20 = parseNum('fxMa20', 32.38);
+    const fxMa60 = parseNum('fxMa60', 32.15);
+    const fxBias = fxMa60 > 0 ? ((fxCur - fxMa60) / fxMa60) * 100 : 0;
+    document.getElementById('fxBias').value = (fxBias >= 0 ? '+' : '') + fxBias.toFixed(2) + '%';
+
+    const m1b = parseNum('m1bVal', 4.85);
+    const m2 = parseNum('m2Val', 5.40);
+    const mDiff = m1b - m2;
+    document.getElementById('m1m2Diff').value = (mDiff >= 0 ? '+' : '') + mDiff.toFixed(2) + '%';
+
+    const volCur = Math.max(0, parseNum('volCur', 3850));
+    const volMa20 = Math.max(1, parseNum('volMa20', 3600));
+    const volRatio = volCur / volMa20;
+    document.getElementById('volRatio').value = volRatio.toFixed(2) + 'x';
+
+    const twiiCur = parseNum('twiiCur', 23100);
+    const twiiMa20 = parseNum('twiiMa20', 22850);
+    const twiiMa60 = parseNum('twiiMa60', 22400);
+    const twiiBias = twiiMa60 > 0 ? ((twiiCur - twiiMa60) / twiiMa60) * 100 : 0;
+    document.getElementById('twiiBias').value = (twiiBias >= 0 ? '+' : '') + twiiBias.toFixed(2) + '%';
+
+    const marginMaint = parseNum('marginMaint', 162.5);
+    const twiiK = parseNum('twiiKVal', 62.0);
+    let sentLabel = '溫和中性';
+    if (marginMaint <= 145 || twiiK >= 85) sentLabel = '警戒（過熱或斷頭）';
+    else if (marginMaint >= 155 && marginMaint <= 172 && twiiK >= 30 && twiiK <= 78) sentLabel = '健康換手';
+    else if (twiiK < 25) sentLabel = '超跌醞釀反彈';
+    document.getElementById('sentStatusText').value = sentLabel;
+
+    if (autoScore) {
+      if (!changedDim || changedDim === 'fx') {
+        document.getElementById('scoreFx').value = (fxCur < fxMa20 && fxCur < fxMa60) ? '2' : ((fxCur > fxMa20 && fxCur > fxMa60) ? '0' : '1');
+      }
+      if (!changedDim || changedDim === 'm1') {
+        document.getElementById('scoreM1').value = (mDiff > 0 && m1b > 0) ? '2' : ((m1b < 0 || mDiff < -2.0) ? '0' : '1');
+      }
+      if (!changedDim || changedDim === 'vol') {
+        document.getElementById('scoreVol').value = (volRatio >= 1.0 && volRatio <= 1.65) ? '2' : ((volRatio < 0.7 || volRatio > 1.8) ? '0' : '1');
+      }
+      if (!changedDim || changedDim === 'twii') {
+        document.getElementById('scoreTwii').value = (twiiCur >= twiiMa20 && twiiCur >= twiiMa60) ? '2' : ((twiiCur < twiiMa20 && twiiCur < twiiMa60) ? '0' : '1');
+      }
+      if (!changedDim || changedDim === 'sent') {
+        document.getElementById('scoreSent').value = (marginMaint <= 145 || twiiK >= 85) ? '0' : ((marginMaint >= 155 && marginMaint <= 172 && twiiK <= 78) ? '2' : '1');
+      }
+    }
+
+    const sFx = parseInt(document.getElementById('scoreFx').value, 10) || 0;
+    const sM1 = parseInt(document.getElementById('scoreM1').value, 10) || 0;
+    const sVol = parseInt(document.getElementById('scoreVol').value, 10) || 0;
+    const sTwii = parseInt(document.getElementById('scoreTwii').value, 10) || 0;
+    const sSent = parseInt(document.getElementById('scoreSent').value, 10) || 0;
+
+    const moneyScore = sFx + sM1 + sVol;
+    const windScore = sTwii + sSent;
+    const total = moneyScore + windScore;
+
+    let cashPct = 20;
+    let levelTitle = '🟢 穩健偏多環境';
+    let levelDesc = '資金面與趨勢面整體正向，建議保留 20% 彈性現金，其餘 80% 採成長與存股雙軌並行，不盲目追高。';
+    let boxBg = 'var(--emerald-bg)', boxBorder = 'var(--emerald)', titleColor = 'var(--emerald)';
+
+    if (total >= 8) {
+      cashPct = 10;
+      levelTitle = '🚀 強勢多頭順風環境';
+      levelDesc = '內外資活水與均線趨勢共振，建議保留 10% 機動現金，90% 順勢參與市場主升段並啟用半年線護城河抱緊底倉。';
+    } else if (total >= 6) {
+      cashPct = 20;
+      levelTitle = '🟢 穩健偏多環境';
+      levelDesc = '資金面與趨勢面整體正向，建議保留 20% 彈性現金，其餘 80% 採成長與存股雙軌並行，不盲目追高。';
+    } else if (total >= 4) {
+      cashPct = 35;
+      levelTitle = '🟡 中性區間震盪環境';
+      levelDesc = '資金動能與盤勢拉鋸，建議提高現金水位至 35%（可停泊短債或高利活存），以定期定額與逢回 3:5:2 分批佈局為主。';
+      boxBg = 'var(--amber-bg)'; boxBorder = 'var(--amber)'; titleColor = 'var(--amber)';
+    } else {
+      cashPct = 50;
+      levelTitle = '🔴 防禦警戒逆風環境';
+      levelDesc = '資金緊縮且趨勢偏弱，建議保留 50% 以上現金防禦，暫緩單筆追價，靜待自高點回檔 -10%/-20%/-30% 分批抄底。';
+      boxBg = 'var(--rose-bg)'; boxBorder = 'var(--rose)'; titleColor = 'var(--rose)';
+    }
+
+    latestMacroState = { total, moneyScore, windScore, cashPct, title: levelTitle };
+
+    document.getElementById('kpiMoneyScore').textContent = moneyScore + ' / 6 分';
+    document.getElementById('kpiWindScore').textContent = windScore + ' / 4 分';
+    document.getElementById('kpiCashLevel').textContent = cashPct + '%';
+    document.getElementById('kpiInvestLevel').textContent = '可投入股市：' + (100 - cashPct) + '%';
+
+    const vBox = document.getElementById('macroVerdictBox');
+    vBox.style.background = boxBg;
+    vBox.style.borderLeftColor = boxBorder;
+    document.getElementById('macroVerdictTitle').style.color = titleColor;
+    document.getElementById('macroVerdictTitle').textContent = levelTitle + '（總分 ' + total + '/10 分）';
+    document.getElementById('macroVerdictDesc').textContent = levelDesc;
+
+    drawMacroGauge(total);
+    syncChecklistContext();
+  }
+
+  function resetMacroDefaults() {
+    const defs = { fxCur: 32.45, fxMa20: 32.38, fxMa60: 32.15, m1bVal: 4.85, m2Val: 5.40, volCur: 3850, volMa20: 3600, twiiCur: 23100, twiiMa20: 22850, twiiMa60: 22400, marginMaint: 162.5, twiiKVal: 62.0 };
+    Object.keys(defs).forEach(k => { const el = document.getElementById(k); if (el) el.value = defs[k]; });
+    updateTabMacro(true);
+    showToast('已還原五維度預設基準值');
+  }
+
+  function drawMacroGauge(score) {
+    const svg = document.getElementById('macroGaugeSvg');
+    if (!svg) return;
+    const clamped = Math.max(0, Math.min(10, score));
+    const angleDeg = -180 + (clamped / 10) * 180;
+    const rad = (angleDeg * Math.PI) / 180;
+    const cx = 160, cy = 142, r = 104;
+    const nx = cx + (r - 22) * Math.cos(rad);
+    const ny = cy + (r - 22) * Math.sin(rad);
+
+    svg.innerHTML =
+      '<defs><linearGradient id="gBar" x1="0%" y1="0%" x2="100%" y2="0%">' +
+      '<stop offset="0%" stop-color="#ef4444"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#10b981"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M 56 142 A 104 104 0 0 1 264 142" fill="none" stroke="#e2e8f0" stroke-width="20" stroke-linecap="round"/>' +
+      '<path d="M 56 142 A 104 104 0 0 1 264 142" fill="none" stroke="url(#gBar)" stroke-width="20" stroke-linecap="round" stroke-dasharray="' + (326.7 * (clamped / 10)).toFixed(1) + ' 400"/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#0f172a"/>' +
+      '<text x="160" y="178" text-anchor="middle" font-size="24" font-weight="800" fill="#0f172a">' + clamped + ' / 10 分</text>' +
+      '<text x="56" y="168" text-anchor="middle" font-size="11" fill="#64748b">0 防禦</text>' +
+      '<text x="160" y="24" text-anchor="middle" font-size="11" fill="#64748b">5 中性</text>' +
+      '<text x="264" y="168" text-anchor="middle" font-size="11" fill="#64748b">10 強多</text>';
+  }
+
+  async function fetchTwseMarketTurnover() {
+    try {
+      const json = await fetchJsonViaProxy('https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json', 6500);
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+      const rows = json.data.map(r => {
+        const amtRaw = parseFloat(String(r[2] || '').replace(/,/g, ''));
+        return { date: String(r[0] || ''), amtBillion: Number.isFinite(amtRaw) ? amtRaw / 1e8 : 0 };
+      }).filter(r => r.amtBillion > 100);
+      if (rows.length === 0) return null;
+      const last = rows[rows.length - 1];
+      const slice = rows.slice(-Math.min(20, rows.length));
+      const ma20 = slice.reduce((a, b) => a + b.amtBillion, 0) / slice.length;
+      return { date: last.date, cur: Math.round(last.amtBillion), ma20: Math.round(ma20) };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function fetchLiveMacroData() {
+    const status = document.getElementById('macroSyncStatus');
+    const btn = document.getElementById('btnFetchMacro');
+    if (btn) btn.disabled = true;
+    if (status) { status.textContent = '⏳ 正在連線抓取匯率、加權指數與成交金額...'; status.style.color = 'var(--primary)'; }
+
+    const [fxRes, twRes, volRes] = await Promise.allSettled([
+      fetchYahooChart('TWD=X', '6mo', '1d'),
+      fetchYahooChart('^TWII', '6mo', '1d'),
+      fetchTwseMarketTurnover()
+    ]);
+
+    let updated = 0;
+    if (fxRes.status === 'fulfilled' && fxRes.value && fxRes.value.bars.length >= 20) {
+      const bars = fxRes.value.bars;
+      const cur = bars[bars.length - 1].close;
+      const ma20 = calcSimpleMA(bars, 20);
+      const ma60 = calcSimpleMA(bars, 60);
+      document.getElementById('fxCur').value = cur.toFixed(2);
+      document.getElementById('fxMa20').value = ma20.toFixed(2);
+      document.getElementById('fxMa60').value = ma60.toFixed(2);
+      document.getElementById('fxDateBadge').textContent = '基準日: ' + bars[bars.length - 1].date;
+      document.getElementById('scoreFx').value = (cur < ma20 && cur < ma60) ? '2' : ((cur > ma20 && cur > ma60) ? '0' : '1');
+      updated++;
+    }
+    if (twRes.status === 'fulfilled' && twRes.value && twRes.value.bars.length >= 20) {
+      const bars = twRes.value.bars;
+      const cur = bars[bars.length - 1].close;
+      const ma20 = calcSimpleMA(bars, 20);
+      const ma60 = calcSimpleMA(bars, 60);
+      const kd = calcKD(bars, 9);
+      document.getElementById('twiiCur').value = Math.round(cur);
+      document.getElementById('twiiMa20').value = Math.round(ma20);
+      document.getElementById('twiiMa60').value = Math.round(ma60);
+      document.getElementById('twiiKVal').value = kd.k.toFixed(1);
+      document.getElementById('twiiDateBadge').textContent = '基準日: ' + bars[bars.length - 1].date;
+      document.getElementById('scoreTwii').value = (cur >= ma20 && cur >= ma60) ? '2' : ((cur < ma20 && cur < ma60) ? '0' : '1');
+      updated++;
+    }
+    if (volRes.status === 'fulfilled' && volRes.value) {
+      const v = volRes.value;
+      document.getElementById('volCur').value = v.cur;
+      document.getElementById('volMa20').value = v.ma20;
+      const badge = document.getElementById('volDateBadge');
+      if (badge) badge.textContent = 'TWSE ' + v.date;
+      const ratio = v.ma20 > 0 ? v.cur / v.ma20 : 1;
+      document.getElementById('scoreVol').value = (ratio >= 1.0 && ratio <= 1.65) ? '2' : ((ratio < 0.7 || ratio > 1.8) ? '0' : '1');
+      updated++;
+    }
+
+    updateTabMacro(false);
+    if (status) {
+      if (updated > 0) {
+        status.textContent = '✅ 已即時更新（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）';
+        status.style.color = 'var(--emerald)';
+      } else {
+        status.textContent = '⚠️ 目前為離線或代理忙碌，已使用基準數據（可手動微調）';
+        status.style.color = 'var(--amber)';
+      }
+    }
+    if (btn) btn.disabled = false;
+  }
+
+  // ====== TAB 2: 雙軌資產配置 & 人生階段 ======
+  function setAllocPreset(growth, div, cash) {
+    document.getElementById('allocGrowth').value = growth;
+    document.getElementById('allocDiv').value = div;
+    document.getElementById('allocCash').value = cash;
+    updateTabAlloc();
+  }
+
+  function applyMacroCashToAlloc(jumpTab = true) {
+    const cash = latestMacroState.cashPct || 20;
+    const remain = 100 - cash;
+    const growth = Math.round(remain * 0.6);
+    const div = remain - growth;
+    setAllocPreset(growth, div, cash);
+    if (jumpTab) switchTab('tab_alloc');
+    showToast('已套用建議現金水位 ' + cash + '%（成長 ' + growth + '% / 高息 ' + div + '%）');
+  }
+
+  function updateTabAlloc() {
+    const cap = Math.max(0, parseNum('allocTotalCap', 3000000));
+    const g = Math.max(0, parseNum('allocGrowth', 50));
+    const d = Math.max(0, parseNum('allocDiv', 30));
+    const c = Math.max(0, parseNum('allocCash', 20));
+    const gYld = Math.max(0, parseNum('allocGYld', 2.5)) / 100;
+    const gRet = parseNum('allocGRet', 9.5);
+    const dYld = Math.max(0, parseNum('allocDYld', 8.0)) / 100;
+    const dRet = parseNum('allocDRet', 7.2);
+    const cYld = Math.max(0, parseNum('allocCYld', 3.5)) / 100;
+    const cRet = parseNum('allocCRet', 3.5);
+
+    const rawSum = g + d + c;
+    const sum = rawSum > 0 ? rawSum : 1;
+    const gp = (g / sum) * 100, dp = (d / sum) * 100, cp = (c / sum) * 100;
+
+    const gAmt = cap * (gp / 100), dAmt = cap * (dp / 100), cAmt = cap * (cp / 100);
+    const estDivYear = gAmt * gYld + dAmt * dYld + cAmt * cYld;
+    const estRetPct = (gp * gRet + dp * dRet + cp * cRet) / 100;
+    const val10Yr = cap * Math.pow(1 + estRetPct / 100, 10);
+
+    document.getElementById('barAllocG').style.width = gp.toFixed(1) + '%';
+    document.getElementById('barAllocD').style.width = dp.toFixed(1) + '%';
+    document.getElementById('barAllocC').style.width = cp.toFixed(1) + '%';
+    document.getElementById('allocSumNote').textContent = '權重合計：' + rawSum.toFixed(0) + '%' + (Math.round(rawSum) !== 100 ? '（已自動正規化計算）' : '');
+
+    document.getElementById('allocGrowthAmt').textContent = fmtMoney(gAmt);
+    document.getElementById('allocGrowthSub').textContent = '佔比 ' + gp.toFixed(1) + '% ｜ 預估年息 ' + fmtMoney(gAmt * gYld);
+    document.getElementById('allocDivAmt').textContent = fmtMoney(dAmt);
+    document.getElementById('allocDivSub').textContent = '佔比 ' + dp.toFixed(1) + '% ｜ 預估年息 ' + fmtMoney(dAmt * dYld);
+    document.getElementById('allocCashAmt').textContent = fmtMoney(cAmt);
+    document.getElementById('allocCashSub').textContent = '佔比 ' + cp.toFixed(1) + '% ｜ 預估年息 ' + fmtMoney(cAmt * cYld);
+    document.getElementById('allocEstAnnDiv').textContent = fmtMoney(estDivYear);
+    document.getElementById('allocEstMonDiv').textContent = '平均每月現金流約 ' + fmtMoney(estDivYear / 12);
+    document.getElementById('allocEstCagr').textContent = estRetPct.toFixed(2) + '%';
+    document.getElementById('alloc10Yr').textContent = fmtMoney(val10Yr);
+
+    safeStorage.setItem('wealth_alloc_cfg', JSON.stringify({ cap, g, d, c }));
+  }
+
+  // ====== TAB 3: 高股息安全氣囊 & IRR 精算 ======
+  function calcIrrSafe(cashflows) {
+    const npvFn = r => {
+      let s = 0;
+      for (let t = 0; t < cashflows.length; t++) s += cashflows[t] / Math.pow(1 + r, t);
+      return s;
+    };
+    let r = 0.08;
+    for (let iter = 0; iter < 50; iter++) {
+      let npv = 0, dnpv = 0;
+      for (let t = 0; t < cashflows.length; t++) {
+        const denom = Math.pow(1 + r, t);
+        npv += cashflows[t] / denom;
+        if (t > 0) dnpv -= (t * cashflows[t]) / Math.pow(1 + r, t + 1);
+      }
+      if (Math.abs(npv) < 1e-6) return r * 100;
+      if (Math.abs(dnpv) < 1e-9) break;
+      const next = r - npv / dnpv;
+      if (!Number.isFinite(next)) break;
+      if (Math.abs(next - r) < 1e-6) { r = next; break; }
+      r = Math.max(-0.95, Math.min(3.0, next));
+    }
+    if (Math.abs(npvFn(r)) < 1e-2) return r * 100;
+    // Bisection fallback for extreme negative/edge cashflows
+    let lo = -0.95, hi = 3.0;
+    let fLo = npvFn(lo), fHi = npvFn(hi);
+    if (fLo * fHi <= 0) {
+      for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        const fMid = npvFn(mid);
+        if (Math.abs(fMid) < 1e-4) return mid * 100;
+        if (fLo * fMid <= 0) { hi = mid; fHi = fMid; } else { lo = mid; fLo = fMid; }
+      }
+      return ((lo + hi) / 2) * 100;
+    }
+    return r * 100;
+  }
+
+  function drawIrrSvg(points, initCost) {
+    const svg = document.getElementById('irrSvg');
+    if (!svg || points.length === 0) return;
+    const W = 820, H = 220, padL = 66, padR = 24, padT = 28, padB = 28;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxV = Math.max(initCost, ...points.map(p => p.endVal), ...points.map(p => p.cumDiv)) * 1.1;
+    const n = points.length;
+    const mapX = i => padL + (i / Math.max(1, n - 1)) * plotW;
+    const mapY = v => padT + ((maxV - Math.max(0, v)) / Math.max(1, maxV)) * plotH;
+
+    let grid = '';
+    for (let k = 0; k <= 3; k++) {
+      const val = (maxV / 3) * k;
+      const y = mapY(val);
+      grid += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e2e8f0" stroke-width="1"/>';
+      grid += '<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#64748b">$' + Math.round(val / 10000) + '萬</text>';
+    }
+    const costY = mapY(initCost);
+    grid += '<line x1="' + padL + '" y1="' + costY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + costY.toFixed(1) + '" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4"/>';
+
+    const pathVal = points.map((p, i) => (i === 0 ? 'M' : 'L') + mapX(i).toFixed(1) + ',' + mapY(p.endVal).toFixed(1)).join(' ');
+    const pathDiv = points.map((p, i) => (i === 0 ? 'M' : 'L') + mapX(i).toFixed(1) + ',' + mapY(p.cumDiv).toFixed(1)).join(' ');
+    const areaDiv = pathDiv + ' L' + mapX(n - 1).toFixed(1) + ',' + (padT + plotH).toFixed(1) + ' L' + padL + ',' + (padT + plotH).toFixed(1) + ' Z';
+
+    let xLbl = '';
+    const step = Math.max(1, Math.ceil(n / 6));
+    for (let i = 0; i < n; i += step) {
+      xLbl += '<text x="' + mapX(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" fill="#64748b">第' + points[i].y + '年</text>';
+    }
+    if ((n - 1) % step !== 0) {
+      xLbl += '<text x="' + mapX(n - 1).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" fill="#64748b">第' + points[n - 1].y + '年</text>';
+    }
+
+    svg.innerHTML = grid + xLbl +
+      '<path d="' + areaDiv + '" fill="rgba(16, 185, 129, 0.14)"/>' +
+      '<path d="' + pathDiv + '" fill="none" stroke="#10b981" stroke-width="2.4"/>' +
+      '<path d="' + pathVal + '" fill="none" stroke="#2563eb" stroke-width="2.8"/>' +
+      '<g transform="translate(' + padL + ', 10)">' +
+      '<rect x="0" y="0" width="12" height="3" fill="#2563eb"/><text x="16" y="4" font-size="11" font-weight="700" fill="#0f172a">期末總資產</text>' +
+      '<rect x="92" y="0" width="12" height="3" fill="#10b981"/><text x="108" y="4" font-size="11" font-weight="700" fill="#047857">累積領息（安全氣囊）</text>' +
+      '<line x1="234" y1="1.5" x2="248" y2="1.5" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,2"/><text x="254" y="4" font-size="11" fill="#64748b">初始投入本金</text>' +
+      '</g>';
+  }
+
+  function updateTabIRR() {
+    const buyPrice = Math.max(0.01, parseNum('buyPrice', 23.05));
+    const annDiv = Math.max(0, parseNum('annDiv', 0));
+    const lots = Math.max(0.1, parseNum('irrLots', 10));
+    const years = Math.min(30, Math.max(1, Math.round(parseNum('irrYears', 10))));
+    const endChgPct = Math.max(-0.95, parseNum('irrEndChg', 0) / 100);
+    const reinvest = document.getElementById('irrReinvest').checked;
+
+    const initShares = lots * 1000;
+    const initCost = initShares * buyPrice;
+    const yld = (annDiv / buyPrice) * 100;
+    const paybackYrs = annDiv > 0 ? (buyPrice / annDiv) : Infinity;
+
+    let curShares = initShares;
+    let totalDivCash = 0;
+    const cashflows = [-initCost];
+    const points = [{ y: 0, endVal: initCost, cumDiv: 0 }];
+    let rowsHtml = '';
+    let markedPayback = false;
+
+    for (let y = 1; y <= years; y++) {
+      const pY = Math.max(0.01, buyPrice * (1 + endChgPct * (y / years)));
+      const divY = curShares * annDiv;
+      totalDivCash += divY;
+      if (reinvest && pY > 0) {
+        curShares += divY / pY;
+        cashflows.push(y === years ? curShares * pY : 0);
+      } else {
+        cashflows.push(y === years ? (divY + curShares * pY) : divY);
+      }
+      const endVal = curShares * pY + (reinvest ? 0 : totalDivCash);
+      const cushionPct = initCost > 0 ? (totalDivCash / initCost) * 100 : 0;
+      const isPaybackRow = !markedPayback && cushionPct >= 100;
+      if (isPaybackRow) markedPayback = true;
+      points.push({ y, endVal, cumDiv: totalDivCash });
+      rowsHtml += '<tr' + (isPaybackRow ? ' class="payback-row"' : '') + '><td>第 ' + y + ' 年' + (isPaybackRow ? ' <span class="badge badge-green" style="font-size:10px; padding:1px 6px;">回本</span>' : '') + '</td><td>' + fmtDec(curShares / 1000, 2) + ' 張</td><td class="pos">' + fmtMoney(divY) + '</td><td>' + fmtMoney(totalDivCash) + ' (' + cushionPct.toFixed(1) + '%)</td><td><strong>' + fmtMoney(endVal) + '</strong></td></tr>';
+    }
+
+    const endPrice = Math.max(0.01, buyPrice * (1 + endChgPct));
+    const finalTotal = curShares * endPrice + (reinvest ? 0 : totalDivCash);
+    const irr = calcIrrSafe(cashflows);
+    const effUnitCost = Math.max(0, buyPrice - (totalDivCash / initShares));
+    const totalCushionPct = initCost > 0 ? (totalDivCash / initCost) * 100 : 0;
+
+    document.getElementById('irrKpiCost').textContent = fmtMoney(initCost);
+    document.getElementById('irrKpiEffCost').textContent = '領息後實質成本：$' + fmtDec(effUnitCost, 2) + '/股';
+    document.getElementById('irrKpiYield').textContent = yld.toFixed(2) + '%';
+    document.getElementById('irrKpiPayback').textContent = isFinite(paybackYrs) ? ('單利約 ' + paybackYrs.toFixed(1) + ' 年領息回本') : '累積型（無現金配息）';
+    document.getElementById('irrKpiTotalDiv').textContent = fmtMoney(totalDivCash);
+    document.getElementById('irrKpiCushionPct').textContent = '成本保護厚度：' + totalCushionPct.toFixed(1) + '%';
+    document.getElementById('irrKpiEndVal').textContent = fmtMoney(finalTotal);
+    document.getElementById('irrKpiRate').textContent = '年化 IRR：' + irr.toFixed(2) + '%';
+    document.getElementById('irrTableBody').innerHTML = rowsHtml;
+
+    drawIrrSvg(points, initCost);
+  }
+
+  // ====== TAB 4: ETF「停利不停扣」優化策略回測模擬器 ======
+  const realDcaCache = {};
+  const realDcaFetching = {};
+  const realEtfNames = {
+    '0050': '0050 元大台灣50',
+    '006208': '006208 富邦台50',
+    '00878': '00878 國泰永續高股息',
+    '00919': '00919 群益台灣精選高息',
+    '0056': '0056 元大高股息',
+    '00713': '00713 元大台灣高息低波'
+  };
+
+  async function loadRealEtfMonthly(code) {
+    if (realDcaCache[code]) return realDcaCache[code];
+    if (realDcaFetching[code]) return null;
+    realDcaFetching[code] = true;
+
+    try {
+      const sym = code + '.TW';
+      const targetUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=15y&interval=1mo';
+      const json = await fetchJsonViaProxy(targetUrl, 8500);
+      const result = json && json.chart && json.chart.result && json.chart.result[0];
+      if (result) {
+        const ts = result.timestamp || [];
+        const closes = (result.indicators && result.indicators.quote && result.indicators.quote[0] && result.indicators.quote[0].close) || [];
+        const monthly = [];
+        for (let i = 0; i < ts.length; i++) {
+          if (closes[i] != null && !isNaN(closes[i]) && Number(closes[i]) > 0) {
+            monthly.push({ date: tsToTaipeiDate(ts[i]).slice(0, 7), price: Number(closes[i]) });
+          }
+        }
+        if (monthly.length >= 12) {
+          realDcaCache[code] = monthly;
+          return monthly;
+        }
+      }
+
+      const start10y = getPastDateStr(3650);
+      const fmUrl = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(code) + '&start_date=' + start10y;
+      const fmRes = await fetchWithTimeout(fmUrl, 8500);
+      if (fmRes.ok) {
+        const fmJson = await fmRes.json();
+        if (fmJson && Array.isArray(fmJson.data)) {
+          const daily = fmJson.data.filter(r => Number(r.close) > 0).map(r => ({ date: r.date, price: Number(r.close) }));
+          for (let i = 1; i < daily.length; i++) {
+            const ratio = daily[i].price / daily[i - 1].price;
+            if (ratio > 0 && ratio < 0.55) {
+              for (let j = 0; j < i; j++) daily[j].price *= ratio;
+            }
+          }
+          const byMonth = {};
+          daily.forEach(d => { byMonth[d.date.slice(0, 7)] = d.price; });
+          const monthly = Object.keys(byMonth).sort().map(ym => ({ date: ym, price: byMonth[ym] }));
+          if (monthly.length >= 12) {
+            realDcaCache[code] = monthly;
+            return monthly;
+          }
+        }
+      }
+    } finally {
+      realDcaFetching[code] = false;
+    }
+    return null;
+  }
+
+  function calcMaxDrawdown(curve, monthlyAmt = 0) {
+    let peak = 0, maxDd = 0;
+    for (let i = 0; i < curve.length; i++) {
+      // For DCA with ongoing contributions, measure drawdown on wealth/principal ratio
+      const val = monthlyAmt > 0 ? (curve[i] / ((i + 1) * monthlyAmt)) : curve[i];
+      if (val > peak) peak = val;
+      if (peak > 0) {
+        const dd = (peak - val) / peak;
+        if (dd > maxDd) maxDd = dd;
+      }
+    }
+    return maxDd * 100;
+  }
+
+  function buildScenarioSeries(scenario, reqMonths) {
+    const series = [];
+    const now = new Date();
+    for (let m = 0; m < reqMonths; m++) {
+      let p = 100;
+      if (scenario === 'bull') p = 100 * Math.pow(1.0085, m) + 5 * Math.sin(m / 3);
+      else if (scenario === 'shock') {
+        const trend = 100 * Math.pow(1.008, m);
+        const shockCenter = Math.floor(reqMonths * 0.45);
+        const dist = (m - shockCenter) / Math.max(3, reqMonths * 0.06);
+        p = trend * (1 - 0.34 * Math.exp(-0.5 * dist * dist)) + 3 * Math.sin(m / 2.5);
+      } else p = 100 + 18 * Math.sin(m / 4.2) + 6 * Math.cos(m / 2);
+      const dt = new Date(now.getFullYear(), now.getMonth() - (reqMonths - 1 - m), 1);
+      const ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+      series.push({ date: ym, price: Math.max(30, p) });
+    }
+    return series;
+  }
+
+  function updateTabDCA() {
+    const monthly = Math.max(1000, parseNum('dcaAmt', 10000));
+    const reqMonths = Math.min(180, Math.max(12, Math.round(parseNum('dcaMonths', 108))));
+    const targetPct = Math.max(1, parseNum('tpTarget', 25)) / 100;
+    const sellRatio = Math.min(1, Math.max(0.1, parseNum('tpSellRatio', 50) / 100));
+    const dipStepPct = Math.max(0, parseNum('dipBuyPct', 10)) / 100;
+    const cashAnnualRate = Math.max(0, parseNum('cashYieldRate', 2.0)) / 100;
+    const useMaGuard = document.getElementById('useMaGuard').checked;
+    const scenario = document.getElementById('marketScenario').value;
+    const infoBox = document.getElementById('dcaRealInfo');
+
+    let series = [];
+    let isReal = false;
+    let offlineFallback = false;
+    let labelTitle = '';
+
+    if (scenario.startsWith('real_')) {
+      const code = scenario.replace('real_', '');
+      labelTitle = realEtfNames[code] || code;
+      const cached = realDcaCache[code];
+      if (!cached) {
+        if (infoBox) {
+          infoBox.style.background = '#eff6ff';
+          infoBox.style.borderColor = '#bfdbfe';
+          infoBox.style.color = '#1e40af';
+          infoBox.innerHTML = '⏳ 正在連線抓取 <strong>' + escapeHtml(labelTitle) + '</strong> 真實歷史月線走勢...';
+        }
+        loadRealEtfMonthly(code).then(data => {
+          if (data) {
+            updateTabDCA();
+          } else {
+            // Render offline shock simulation fallback instead of blank chart
+            realDcaCache[code] = buildScenarioSeries('shock', reqMonths).map(pt => ({ ...pt, _fallback: true }));
+            updateTabDCA();
+          }
+        });
+        return;
+      }
+      offlineFallback = !!(cached[0] && cached[0]._fallback);
+      series = cached.slice(-reqMonths);
+      isReal = !offlineFallback;
+    } else {
+      series = buildScenarioSeries(scenario, reqMonths);
+      labelTitle = scenario === 'shock' ? '模擬回檔復甦' : (scenario === 'bull' ? '模擬穩健多頭' : '模擬箱型震盪');
+    }
+
+    const months = series.length;
+    const monthlyCashRate = cashAnnualRate / 12;
+    let bhShares = 0;
+    let optShares = 0, optCostBasis = 0, lockedCash = 0, totalInterest = 0;
+    let peakPrice = series[0].price;
+    let lastBuyIdx = -99, lastSellIdx = -99;
+    let dipStage = 0, dipPoolBase = 0;
+    const stageWeights = [0.30, 0.50, 0.20];
+    let tpCount = 0, dipBuyCount = 0;
+
+    const curveOpt = [], curveBH = [], tpEvents = [], buyEvents = [], allEvents = [];
+
+    for (let m = 0; m < months; m++) {
+      const p = series[m].price;
+
+      if (m > 0 && lockedCash > 0 && monthlyCashRate > 0) {
+        const interest = lockedCash * monthlyCashRate;
+        lockedCash += interest;
+        totalInterest += interest;
+      }
+
+      if (p > peakPrice) {
+        peakPrice = p;
+        dipStage = 0;
+        dipPoolBase = 0;
+      }
+
+      bhShares += monthly / p;
+      curveBH.push(bhShares * p);
+
+      optShares += monthly / p;
+      optCostBasis += monthly;
+
+      let ma6 = p;
+      if (m >= 5) {
+        let sum6 = 0;
+        for (let k = m - 5; k <= m; k++) sum6 += series[k].price;
+        ma6 = sum6 / 6;
+      }
+
+      let didBuyThisMonth = false;
+      const drawdown = (peakPrice - p) / peakPrice;
+      const targetDrawdown = dipStepPct * (dipStage + 1);
+      const timeGapOk = (dipStage === 0) ? true : (m - lastBuyIdx >= 2);
+
+      if (dipStepPct > 0 && dipStage < 3 && lockedCash >= 1000 && drawdown >= targetDrawdown && timeGapOk) {
+        if (dipStage === 0) dipPoolBase = lockedCash;
+        const weight = stageWeights[dipStage];
+        const deployAmt = (dipStage === 2)
+          ? lockedCash
+          : Math.min(lockedCash, Math.round(dipPoolBase * weight));
+
+        if (deployAmt > 0) {
+          optShares += deployAmt / p;
+          optCostBasis += deployAmt;
+          lockedCash -= deployAmt;
+          dipStage++;
+          dipBuyCount++;
+          lastBuyIdx = m;
+          didBuyThisMonth = true;
+          const ev = {
+            type: 'buy', idx: m, date: series[m].date, price: p, stage: dipStage,
+            pctLabel: Math.round(weight * 100), ddLabel: (drawdown * 100).toFixed(1),
+            buyVal: deployAmt, totalAsset: lockedCash + optShares * p
+          };
+          buyEvents.push(ev);
+          allEvents.push(ev);
+        }
+      }
+
+      const curMarketVal = optShares * p;
+      const unrealRet = optCostBasis > 0 ? (curMarketVal - optCostBasis) / optCostBasis : 0;
+      const trendAllowsExit = !useMaGuard || (p < ma6) || (unrealRet >= targetPct * 2.5);
+
+      if (!didBuyThisMonth && unrealRet >= targetPct && trendAllowsExit && (m - lastSellIdx >= 2) && (m - lastBuyIdx >= 2)) {
+        const soldVal = curMarketVal * sellRatio;
+        lockedCash += soldVal;
+        optShares = optShares * (1 - sellRatio);
+        optCostBasis = optCostBasis * (1 - sellRatio);
+        tpCount++;
+        lastSellIdx = m;
+        const ev = {
+          type: 'sell', idx: m, date: series[m].date, price: p, soldVal: soldVal,
+          retLabel: (unrealRet * 100).toFixed(1), totalAsset: lockedCash + optShares * p
+        };
+        tpEvents.push(ev);
+        allEvents.push(ev);
+      }
+
+      curveOpt.push(lockedCash + optShares * p);
+    }
+
+    const principal = monthly * months;
+    const finalOpt = curveOpt[months - 1];
+    const finalBH = curveBH[months - 1];
+    const diff = finalOpt - finalBH;
+    const mddOpt = calcMaxDrawdown(curveOpt, monthly);
+    const mddBH = calcMaxDrawdown(curveBH, monthly);
+
+    document.getElementById('dcaPrincipal').textContent = fmtMoney(principal);
+    document.getElementById('dcaPeriodSub').textContent = '共扣款 ' + months + ' 個月 (' + series[0].date + ' ~ ' + series[months - 1].date + ')';
+    document.getElementById('tpFinalVal').textContent = fmtMoney(finalOpt);
+    document.getElementById('tpTriggerInfo').textContent = '停利 ' + tpCount + ' 次 / 低接 ' + dipBuyCount + ' 次（總報酬 ' + (((finalOpt - principal) / principal) * 100).toFixed(1) + '%）';
+    document.getElementById('bhFinalVal').textContent = fmtMoney(finalBH);
+    document.getElementById('bhReturnInfo').textContent = '總報酬率 ' + (((finalBH - principal) / principal) * 100).toFixed(1) + '%';
+    document.getElementById('dcaDiff').className = 'kpi-val ' + (diff >= 0 ? 'pos' : 'neg');
+    document.getElementById('dcaDiff').textContent = (diff >= 0 ? '+' : '') + fmtMoney(diff);
+    document.getElementById('tpLockedCash').textContent = '保留現金：' + fmtMoney(lockedCash) + (totalInterest > 0 ? ' (含息 +' + fmtMoney(totalInterest) + ')' : '');
+    document.getElementById('dcaMddInfo').textContent = '最大回撤：優化 -' + mddOpt.toFixed(1) + '% vs 抱緊 -' + mddBH.toFixed(1) + '%';
+
+    if (infoBox) {
+      const pStart = series[0].price, pEnd = series[months - 1].price;
+      const pChg = ((pEnd - pStart) / pStart) * 100;
+      const prefix = isReal ? '✅ 真實歷史走勢：' : (offlineFallback ? '⚠️ 離線備援模擬（無法連線取得 ' + escapeHtml(labelTitle) + ' 真實資料）：' : '🧪 模擬劇本：');
+      infoBox.style.background = isReal ? '#ecfdf5' : (offlineFallback ? '#fffbeb' : '#f8fafc');
+      infoBox.style.borderColor = isReal ? '#a7f3d0' : (offlineFallback ? '#fde68a' : '#e2e8f0');
+      infoBox.style.color = isReal ? '#065f46' : (offlineFallback ? '#92400e' : '#334155');
+      infoBox.innerHTML = '<strong>' + prefix + escapeHtml(labelTitle) + '</strong>（' + series[0].date + ' ~ ' + series[months - 1].date + '）｜ 股價變化：<strong>$' + fmtDec(pStart, 2) + ' → $' + fmtDec(pEnd, 2) + ' (' + (pChg >= 0 ? '+' : '') + pChg.toFixed(1) + '%)</strong><br>' +
+        '🟠 停利減碼 <strong>' + tpEvents.length + '</strong> 次 ｜ 🟢 3:5:2 回檔低接 <strong>' + buyEvents.length + '</strong> 次 ｜ 📉 最大回撤降低 <strong>' + (mddBH - mddOpt).toFixed(1) + '%</strong>';
+    }
+
+    const logSummary = document.getElementById('dcaLogSummary');
+    const logBody = document.getElementById('dcaLogBody');
+    if (logSummary) logSummary.textContent = '📋 檢視完整停利減碼與 3:5:2 回檔低接明細（共 ' + allEvents.length + ' 筆）';
+    if (logBody) {
+      if (allEvents.length === 0) {
+        logBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:12px;">回測期間未觸發停利或回檔低接條件</td></tr>';
+      } else {
+        logBody.innerHTML = allEvents.map(ev => {
+          if (ev.type === 'sell') {
+            return '<tr><td>' + ev.date + '</td><td style="text-align:center;"><span class="badge badge-amber">🟠 停利減碼</span></td><td>$' + fmtDec(ev.price, 2) + '</td><td>報酬達 +' + ev.retLabel + '%</td><td class="pos">落袋 ' + fmtMoney(ev.soldVal) + '</td><td><strong>' + fmtMoney(ev.totalAsset) + '</strong></td></tr>';
+          }
+          return '<tr><td>' + ev.date + '</td><td style="text-align:center;"><span class="badge badge-green">🟢 第' + ev.stage + '批低接 (' + ev.pctLabel + '%)</span></td><td>$' + fmtDec(ev.price, 2) + '</td><td>自高點回檔 -' + ev.ddLabel + '%</td><td style="color:var(--primary);">加碼 ' + fmtMoney(ev.buyVal) + '</td><td><strong>' + fmtMoney(ev.totalAsset) + '</strong></td></tr>';
+        }).join('');
+      }
+    }
+
+    drawDCASvg(curveOpt, curveBH, series, tpEvents, buyEvents, principal, labelTitle);
+  }
+
+  function drawDCASvg(curveOpt, curveBH, series, tpEvents, buyEvents, principal, labelTitle) {
+    const svg = document.getElementById('dcaSvg');
+    if (!svg) return;
+    const isNarrow = window.innerWidth < 760;
+    const W = isNarrow ? 640 : 960, H = isNarrow ? 310 : 330;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    const padL = isNarrow ? 58 : 70, padR = isNarrow ? 48 : 58, padT = 42, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    const maxV = Math.max(...curveOpt, ...curveBH, principal) * 1.08;
+    const prices = series.map(s => s.price);
+    const minP = Math.min(...prices) * 0.92;
+    const maxP = Math.max(...prices) * 1.06;
+    const spanP = Math.max(1, maxP - minP);
+    const n = curveOpt.length;
+
+    const mapX = i => padL + (i / Math.max(1, n - 1)) * plotW;
+    const mapY = v => padT + ((maxV - v) / Math.max(1, maxV)) * plotH;
+    const mapPriceY = p => padT + ((maxP - p) / spanP) * plotH;
+
+    const pathOpt = curveOpt.map((v, i) => (i === 0 ? 'M' : 'L') + mapX(i).toFixed(1) + ',' + mapY(v).toFixed(1)).join(' ');
+    const pathBH = curveBH.map((v, i) => (i === 0 ? 'M' : 'L') + mapX(i).toFixed(1) + ',' + mapY(v).toFixed(1)).join(' ');
+    const pathPrice = series.map((s, i) => (i === 0 ? 'M' : 'L') + mapX(i).toFixed(1) + ',' + mapPriceY(s.price).toFixed(1)).join(' ');
+    const areaPrice = pathPrice + ' L' + mapX(n - 1).toFixed(1) + ',' + (padT + plotH).toFixed(1) + ' L' + padL + ',' + (padT + plotH).toFixed(1) + ' Z';
+
+    let grid = '';
+    for (let k = 0; k <= 4; k++) {
+      const val = (maxV / 4) * k;
+      const y = mapY(val);
+      const pVal = minP + (spanP / 4) * k;
+      grid += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e2e8f0" stroke-width="1"/>';
+      grid += '<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#64748b">$' + Math.round(val / 10000) + '萬</text>';
+      grid += '<text x="' + (W - padR + 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="start" font-size="10.5" fill="#d97706">$' + pVal.toFixed(0) + '</text>';
+    }
+
+    let xLabels = '';
+    const tickCount = Math.min(5, n);
+    for (let t = 0; t < tickCount; t++) {
+      const idx = Math.round((t / Math.max(1, tickCount - 1)) * (n - 1));
+      xLabels += '<text x="' + mapX(idx).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10.5" fill="#64748b">' + series[idx].date + '</text>';
+    }
+
+    const sellDots = tpEvents.map(ev => '<circle cx="' + mapX(ev.idx).toFixed(1) + '" cy="' + mapY(ev.totalAsset).toFixed(1) + '" r="5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5"><title>' + ev.date + ' 停利減碼 ' + fmtMoney(ev.soldVal) + '</title></circle>').join('');
+    const buyDots = buyEvents.map(ev => '<circle cx="' + mapX(ev.idx).toFixed(1) + '" cy="' + mapY(ev.totalAsset).toFixed(1) + '" r="5.5" fill="#059669" stroke="#ffffff" stroke-width="1.5"><title>' + ev.date + ' 第' + ev.stage + '批低接 ' + fmtMoney(ev.buyVal) + '</title></circle>').join('');
+
+    const shortLabel = escapeHtml((labelTitle.split(' ')[0] || '標的').slice(0, 6));
+    svg.innerHTML = grid + xLabels
+      + '<path d="' + areaPrice + '" fill="rgba(245, 158, 11, 0.09)"/>'
+      + '<path d="' + pathPrice + '" fill="none" stroke="#f59e0b" stroke-width="2"/>'
+      + '<path d="' + pathBH + '" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="5,4"/>'
+      + '<path d="' + pathOpt + '" fill="none" stroke="#2563eb" stroke-width="2.8"/>'
+      + sellDots + buyDots
+      + '<g transform="translate(' + padL + ', 14)">'
+      + '<rect x="0" y="0" width="12" height="3" fill="#2563eb"/><text x="16" y="4" font-size="11" font-weight="700" fill="#0f172a">優化策略</text>'
+      + '<rect x="78" y="0" width="12" height="3" fill="#94a3b8"/><text x="94" y="4" font-size="11" fill="#475569">抱上抱下</text>'
+      + '<rect x="156" y="0" width="12" height="3" fill="#f59e0b"/><text x="172" y="4" font-size="11" font-weight="700" fill="#b45309">' + shortLabel + '股價</text>'
+      + '<circle cx="274" cy="1.5" r="4" fill="#ea580c"/><text x="282" y="4" font-size="11" fill="#c2410c">停利減碼</text>'
+      + '<circle cx="346" cy="1.5" r="4" fill="#059669"/><text x="354" y="4" font-size="11" fill="#047857">回檔低接</text>'
+      + '</g>';
+  }
+
+  // ====== TAB 5: 自選股技術面雙策略掃描 ======
+  const DEFAULT_SCAN_LIST = '0050, 00919, 00878, 00918, 2330, 6147, 1537, 3005, 3213, 3416';
+  let lastScanResults = [];
+  let activeScanFilter = 'all';
+
+  function saveScanWatchlist() {
+    const val = document.getElementById('scanInput').value.trim();
+    if (val) safeStorage.setItem('wealth_scan_watchlist', val);
+  }
+  function resetDefaultScanList() {
+    document.getElementById('scanInput').value = DEFAULT_SCAN_LIST;
+    safeStorage.removeItem('wealth_scan_watchlist');
+    showToast('已還原預設自選股清單');
+    runWatchlistScan();
+  }
+  function setScanFilter(f, btn) {
+    activeScanFilter = f;
+    document.querySelectorAll('#scanFilterBar .btn-pill').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderScanResults();
+  }
+
+  function analyzeStockBars(symbol, bars) {
+    const n = bars.length;
+    const cur = bars[n - 1].close;
+    const ma5 = calcSimpleMA(bars, 5);
+    const ma10 = calcSimpleMA(bars, 10);
+    const ma20 = calcSimpleMA(bars, 20);
+    const ma60 = calcSimpleMA(bars, 60);
+    const volCur = bars[n - 1].volume;
+    const volSlice = bars.slice(-Math.min(20, n));
+    const volAvg = volSlice.reduce((a, b) => a + b.volume, 0) / Math.max(1, volSlice.length);
+    const volRatio = volAvg > 0 ? volCur / volAvg : 1;
+    const kd = calcKD(bars, 9);
+    const rsi14 = calcRSI(bars, 14);
+    const bias60 = ma60 > 0 ? ((cur - ma60) / ma60) * 100 : 0;
+
+    const bullAlign = cur >= ma5 && ma5 >= ma10 && ma10 >= ma20 && cur >= ma60;
+    const bearAlign = cur < ma5 && ma5 < ma10 && ma10 < ma20 && cur < ma60;
+    const oversold = (kd.k <= 30 || rsi14 <= 32) && bias60 <= -3;
+
+    let signal = '觀望整理', badge = 'badge-amber', category = 'neutral';
+    if (bullAlign && volRatio >= 0.9) { signal = '🚀 多頭順勢波段'; badge = 'badge-green'; category = 'bull'; }
+    else if (oversold) { signal = '🟢 超跌低接觀察'; badge = 'badge-green'; category = 'dip'; }
+    else if (cur < ma20 && cur < ma60) { signal = '🔴 弱勢整理避開'; badge = 'badge-red'; category = 'weak'; }
+
+    const alignLabel = bullAlign ? '多頭排列' : (bearAlign ? '空頭排列' : '均線整理');
+    return {
+      symbol: symbol.replace(/\.TWO?$/i, ''),
+      date: bars[n - 1].date,
+      close: cur, ma5, ma10, ma20, ma60, bias60, volRatio,
+      kVal: kd.k, dVal: kd.d, rsi14, alignLabel, signal, badge, category
+    };
+  }
+
+  function renderScanResults() {
+    const out = document.getElementById('scanResultBox');
+    if (!out) return;
+    const filtered = activeScanFilter === 'all'
+      ? lastScanResults
+      : lastScanResults.filter(r => !r.error && r.category === activeScanFilter);
+
+    if (filtered.length === 0) {
+      out.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:12px 0; text-align:center;">目前篩選條件下無符合標的。</div>';
+      return;
+    }
+
+    out.innerHTML = filtered.map(r => {
+      if (r.error) {
+        return '<div class="scan-row"><strong>' + escapeHtml(r.displayName) + '</strong> <span style="color:var(--amber); font-size:12px;">無法連線取得日線報價</span></div>';
+      }
+      const isEtf = /^00\d{3,4}[A-Z]?$/i.test(r.symbol);
+      const navJump = isEtf
+        ? ' <button class="btn btn-sm" style="padding:2px 7px; font-size:11px; margin-left:4px;" onclick="jumpToNavLookup(\'' + escapeHtml(r.symbol) + '\')">淨值分析 →</button>'
+        : '';
+      return '<div class="scan-row">' +
+        '<div><strong style="font-size:14px; color:var(--navy);">' + escapeHtml(r.displayName) + '</strong> <span style="font-size:11.5px; color:#64748b;">(' + escapeHtml(r.date) + '・' + escapeHtml(r.alignLabel) + ')</span>' + navJump + '<br>' +
+        '<span style="font-size:12px; color:#475569;">收盤 $' + fmtDec(r.close, 2) + ' ｜ MA5 $' + fmtDec(r.ma5, 2) + ' ｜ MA20 $' + fmtDec(r.ma20, 2) + ' ｜ MA60 $' + fmtDec(r.ma60, 2) + '（季線乖離 ' + (r.bias60 >= 0 ? '+' : '') + r.bias60.toFixed(1) + '%）</span></div>' +
+        '<div style="text-align:right;"><span class="badge ' + r.badge + '">' + r.signal + '</span><br>' +
+        '<span style="font-size:11.5px; color:#64748b;">K:' + r.kVal.toFixed(1) + ' / D:' + r.dVal.toFixed(1) + ' ｜ RSI(14):' + r.rsi14.toFixed(1) + ' ｜ 量比 ' + r.volRatio.toFixed(2) + 'x</span></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function jumpToNavLookup(code) {
+    switchTab('tab_nav');
+    quickLookupCode(code);
+  }
+
+  async function runWatchlistScan() {
+    saveScanWatchlist();
+    const raw = document.getElementById('scanInput').value;
+    const codes = [...new Set(raw.split(/[,，\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean))];
+    const out = document.getElementById('scanResultBox');
+    const btn = document.getElementById('btnRunScan');
+    if (codes.length === 0) return;
+    if (btn) btn.disabled = true;
+    out.innerHTML = '<div style="padding:14px; color:var(--primary); font-size:13px;">⏳ 正在並行掃描 0 / ' + codes.length + ' 檔技術面指標...</div>';
+
+    const results = new Array(codes.length);
+    let done = 0;
+    const batchSize = 4;
+
+    for (let start = 0; start < codes.length; start += batchSize) {
+      const slice = codes.slice(start, start + batchSize);
+      await Promise.allSettled(slice.map(async (code, offset) => {
+        const idx = start + offset;
+        try {
+          const [{ symbol, bars }, cnName] = await Promise.all([
+            fetchSingleStockHistory(code),
+            fetchTaiwanSecurityName(code)
+          ]);
+          const r = analyzeStockBars(symbol, bars);
+          r.displayName = cnName ? (r.symbol + ' ' + cnName) : r.symbol;
+          results[idx] = r;
+        } catch (e) {
+          results[idx] = { symbol: code, displayName: code, error: true, category: 'error' };
+        }
+        done++;
+      }));
+      out.innerHTML = '<div style="padding:14px; color:var(--primary); font-size:13px;">⏳ 正在並行掃描 ' + done + ' / ' + codes.length + ' 檔技術面指標...</div>';
+    }
+
+    scannerHasRunOnce = true;
+    lastScanResults = results;
+    document.getElementById('scanCountBull').textContent = results.filter(r => r && r.category === 'bull').length + ' 檔';
+    document.getElementById('scanCountDip').textContent = results.filter(r => r && r.category === 'dip').length + ' 檔';
+    document.getElementById('scanCountWeak').textContent = results.filter(r => r && r.category === 'weak').length + ' 檔';
+    renderScanResults();
+    if (btn) btn.disabled = false;
+  }
+
+  // ====== TAB 6: 進場前決策「三步驟」檢核 ======
+  let latestNavSummary = '';
+
+  function syncChecklistContext() {
+    const mEl = document.getElementById('chkMacroSync');
+    if (mEl) {
+      mEl.innerHTML = '🌡️ <strong>目前分頁 1 市場溫度：</strong>' + escapeHtml(latestMacroState.title) +
+        '（總分 <strong>' + latestMacroState.total + '/10</strong>）｜ 建議保留現金 <strong>' + latestMacroState.cashPct + '%</strong>（可投入 ' + (100 - latestMacroState.cashPct) + '%）';
+    }
+    const nEl = document.getElementById('chkNavSync');
+    if (nEl && latestNavSummary) {
+      nEl.innerHTML = '🥧 <strong>目前分頁 7 檢視標的：</strong>' + latestNavSummary;
+    }
+  }
+
+  function saveChecklistState() {
+    const boxes = Array.from(document.querySelectorAll('#tab_check input[type="checkbox"]')).map(b => b.checked);
+    const ticker = document.getElementById('chkTicker') ? document.getElementById('chkTicker').value : '';
+    const role = document.getElementById('chkRole') ? document.getElementById('chkRole').value : '';
+    safeStorage.setItem('wealth_checklist_state', JSON.stringify({ boxes, ticker, role }));
+  }
+
+  function loadChecklistState() {
+    const raw = safeStorage.getItem('wealth_checklist_state');
+    if (!raw) return;
+    try {
+      const st = JSON.parse(raw);
+      if (st.ticker && document.getElementById('chkTicker')) document.getElementById('chkTicker').value = st.ticker;
+      if (st.role && document.getElementById('chkRole')) document.getElementById('chkRole').value = st.role;
+      if (Array.isArray(st.boxes)) {
+        document.querySelectorAll('#tab_check input[type="checkbox"]').forEach((b, i) => { b.checked = !!st.boxes[i]; });
+      }
+    } catch (e) {}
+  }
+
+  function updateChecklist() {
+    const boxes = document.querySelectorAll('#tab_check input[type="checkbox"]');
+    let checked = 0;
+    boxes.forEach(b => { if (b.checked) checked++; });
+    const pct = boxes.length > 0 ? Math.round((checked / boxes.length) * 100) : 0;
+    document.getElementById('checkScoreText').textContent = checked + ' / ' + boxes.length + ' 項通過（準備度 ' + pct + '%）';
+    const box = document.getElementById('checkVerdictBox');
+    if (pct >= 80) {
+      box.style.background = 'var(--emerald-bg)'; box.style.borderLeftColor = 'var(--emerald)';
+      document.getElementById('checkVerdictTitle').style.color = 'var(--emerald)';
+      document.getElementById('checkVerdictTitle').textContent = '🟢 檢核通過：可依既定紀律進場或分批加碼';
+    } else if (pct >= 50) {
+      box.style.background = 'var(--amber-bg)'; box.style.borderLeftColor = 'var(--amber)';
+      document.getElementById('checkVerdictTitle').style.color = 'var(--amber)';
+      document.getElementById('checkVerdictTitle').textContent = '🟡 部分條件待確認：建議縮小單筆部位或改以定期定額參與';
+    } else {
+      box.style.background = 'var(--rose-bg)'; box.style.borderLeftColor = 'var(--rose)';
+      document.getElementById('checkVerdictTitle').style.color = 'var(--rose)';
+      document.getElementById('checkVerdictTitle').textContent = '🔴 條件不足：建議保持現金觀望，避免情緒追高';
+    }
+    saveChecklistState();
+  }
+
+  function resetChecklist() {
+    document.querySelectorAll('#tab_check input[type="checkbox"]').forEach(b => { b.checked = false; });
+    updateChecklist();
+    showToast('已重置進場檢核表');
+  }
+
+  function copyChecklistReport() {
+    const ticker = (document.getElementById('chkTicker').value || '未指定標的').trim();
+    const role = document.getElementById('chkRole').value;
+    const score = document.getElementById('checkScoreText').textContent;
+    const verdict = document.getElementById('checkVerdictTitle').textContent;
+    const text = '【進場前三步驟決策檢核】' + getPastDateStr(0) + '\n' +
+      '標的：' + ticker + '（' + role + '）\n' +
+      '大盤溫度：' + latestMacroState.title + '（' + latestMacroState.total + '/10，建議保留現金 ' + latestMacroState.cashPct + '%）\n' +
+      '檢核結果：' + score + '\n結論：' + verdict;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('✅ 已複製檢核紀錄至剪貼簿')).catch(() => showToast('複製失敗，請手動選取'));
+    } else {
+      showToast('瀏覽器不支援自動複製');
+    }
+  }
+
+  // ====== TAB 7: 基金 / ETF 淨值組成 ======
+  const SECURITY_NAME_CACHE = {
+    '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電', '2382': '廣達',
+    '2881': '富邦金', '2882': '國泰金', '2891': '中信金', '6147': '頎邦',
+    '1537': '廣隆', '3005': '神基', '3213': '茂訊', '3416': '融程電', '2618': '長榮航',
+    '00406A': '主動中信台灣收益', '00980A': '主動野村臺灣優選', '00981A': '主動統一台股增長',
+    '00982A': '主動群益台灣強棒', '00984A': '主動安聯台灣高息', '00985A': '主動野村台灣50',
+    '0050': '元大台灣50', '0051': '元大中型100', '0052': '富邦科技', '0053': '元大電子',
+    '0055': '元大MSCI金融', '0056': '元大高股息', '006208': '富邦台50', '00679B': '元大美債20年',
+    '00687B': '國泰20年美債', '00692': '富邦公司治理', '00701': '國泰股利精選30',
+    '00713': '元大台灣高息低波', '00720B': '元大投資級公司債', '00733': '富邦臺灣中小',
+    '00735': '國泰臺韓科技', '00751B': '元大AAA至A公司債', '00757': '統一FANG+',
+    '00830': '國泰費城半導體', '00850': '元大臺灣ESG永續', '00864B': '中信美國公債0-1',
+    '00878': '國泰永續高股息', '00881': '國泰台灣5G+', '00888': '永豐台灣ESG',
+    '00891': '中信關鍵半導體', '00892': '富邦台灣半導體', '00893': '國泰智能電動車',
+    '00895': '富邦未來車', '00900': '富邦特選高股息30', '00904': '新光臺灣半導體30',
+    '00905': 'FT臺灣Smart', '00907': '永豐優息存股', '00909': '國泰數位支付服務',
+    '00912': '中信臺灣智慧50', '00915': '凱基優選高股息30', '00916': '國泰全球品牌50',
+    '00917': '中信特選金融', '00918': '大華優利高填息30', '00919': '群益台灣精選高息',
+    '00921': '兆豐龍頭等權重', '00922': '國泰台灣領袖50', '00923': '群益台ESG低碳50',
+    '00927': '群益半導體收益', '00929': '復華台灣科技優息', '00930': '永豐ESG低碳高息',
+    '00932': '兆豐永續高息等權', '00934': '中信成長高股息', '00935': '野村臺灣新科技50',
+    '00936': '台新永續高息中小', '00937B': '群益ESG投等債20+', '00938': '凱基優選30',
+    '00939': '統一台灣高息動能', '00940': '元大台灣價值高息', '00941': '中信上游半導體',
+    '00943': '兆豐電子高息等權', '00944': '野村趨勢動能高息', '00946': '群益科技高息成長',
+    '00948B': '中信優息投資級債', '00950B': '凱基A級公司債', '00951': '台新日本半導體',
+    '00952': '凱基台灣AI50', '00953B': '群益優選非投等債', '00961': 'FT臺灣永續高息',
+    '00962': '台新AI優息動能', '00965': '元大航太防衛科技', '009816': '凱基台灣TOP50'
+  };
+
+  async function fetchTaiwanSecurityName(rawCode) {
+    const code = rawCode.replace(/\.TWO?$/i, '').trim().toUpperCase();
+    if (!code) return null;
+    if (SECURITY_NAME_CACHE[code]) return SECURITY_NAME_CACHE[code];
+
+    try {
+      const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=' + encodeURIComponent(code);
+      const res = await fetchWithTimeout(url, 6000);
+      if (res.ok) {
+        const json = await res.json();
+        if (json && Array.isArray(json.data) && json.data.length > 0) {
+          const exact = json.data.find(r => String(r.stock_id || '').trim().toUpperCase() === code) || json.data[0];
+          const sName = String(exact.stock_name || '').trim();
+          if (sName) {
+            SECURITY_NAME_CACHE[code] = sName;
+            return sName;
+          }
+        }
+      }
+    } catch (e) {}
+
+    for (const sym of [code + '.TW', code + '.TWO']) {
+      try {
+        const y = await fetchYahooChart(sym, '5d', '1d');
+        if (y && y.meta && (y.meta.shortName || y.meta.longName)) {
+          const yName = String(y.meta.shortName || y.meta.longName).replace(/\.TWO?$/i, '').trim();
+          if (yName && yName.toUpperCase() !== code) {
+            SECURITY_NAME_CACHE[code] = yName;
+            return yName;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  const ETF_META_DB = {
+    '00406A':{ name: '00406A 主動中信台灣收益', par: 10.00, inc: 0.25, cap: -3.63, mkt: 6.62, div: 0.542, aum: 1735.0, freq: '月配', months: '1～12月 (每月)' },
+    '00980A':{ name: '00980A 主動野村臺灣優選', par: 10.00, inc: 0.20, cap: 1.80, mkt: 12.00, div: 0.60, aum: 120.0, freq: '季配', months: '2、5、8、11月' },
+    '00981A':{ name: '00981A 主動統一台股增長', par: 10.00, inc: 0.20, cap: 2.30, mkt: 12.50, div: 0.50, aum: 150.0, freq: '半年配', months: '3、9月' },
+    '00982A':{ name: '00982A 主動群益台灣強棒', par: 10.00, inc: 0.25, cap: 1.75, mkt: 12.00, div: 0.72, aum: 180.0, freq: '季配', months: '2、5、8、11月' },
+    '00984A':{ name: '00984A 主動安聯台灣高息', par: 10.00, inc: 0.25, cap: 1.61, mkt: 11.86, div: 1.32, aum: 165.0, freq: '季配', months: '1、4、7、10月' },
+    '00985A':{ name: '00985A 主動野村台灣50', par: 10.00, inc: 0.15, cap: 1.35, mkt: 11.50, div: 0.45, aum: 95.0, freq: '半年配', months: '1、7月' },
+    '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50, aum: 125.0, freq: '年配', months: '11月' },
+    '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 14.03, mkt: 30.18, div: 4.19, aum: 620.0, freq: '季配', months: '3、6、9、12月' },
+    '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 12.27, mkt: 28.72, div: 3.42, aum: 2850.0, freq: '季配', months: '3、6、9、12月' },
+    '00878': { name: '00878 國泰永續高股息', par: 15.00, inc: 0.85, cap: 13.41, mkt: 29.26, div: 3.34, aum: 3520.0, freq: '季配', months: '2、5、8、11月' },
+    '0056':  { name: '0056 元大高股息', par: 25.00, inc: 4.20, cap: 7.60, mkt: 36.80, div: 3.20, aum: 3450.0, freq: '季配', months: '1、4、7、10月' },
+    '00713': { name: '00713 元大台灣高息低波', par: 30.00, inc: 2.90, cap: 21.10, mkt: 54.00, div: 4.40, aum: 1050.0, freq: '季配', months: '3、6、9、12月' },
+    '00915': { name: '00915 凱基優選高股息30', par: 15.00, inc: 1.30, cap: 9.20, mkt: 25.50, div: 2.20, aum: 360.0, freq: '季配', months: '3、6、9、12月' },
+    '00929': { name: '00929 復華台灣科技優息', par: 15.00, inc: 0.65, cap: 2.85, mkt: 18.50, div: 1.32, aum: 2480.0, freq: '月配', months: '1～12月 (每月)' },
+    '00939': { name: '00939 統一台灣高息動能', par: 15.00, inc: 0.35, cap: -0.25, mkt: 15.10, div: 0.84, aum: 540.0, freq: '月配', months: '1～12月 (每月)' },
+    '00940': { name: '00940 元大台灣價值高息', par: 10.00, inc: 0.22, cap: -0.42, mkt: 9.80, div: 0.48, aum: 1580.0, freq: '月配', months: '1～12月 (每月)' },
+    '00934': { name: '00934 中信成長高股息', par: 15.00, inc: 0.55, cap: 3.15, mkt: 18.70, div: 1.20, aum: 290.0, freq: '月配', months: '1～12月 (每月)' },
+    '00936': { name: '00936 台新永續高息中小', par: 15.00, inc: 0.42, cap: 1.08, mkt: 16.50, div: 0.96, aum: 185.0, freq: '月配', months: '1～12月 (每月)' },
+    '00944': { name: '00944 野村趨勢動能高息', par: 15.00, inc: 0.38, cap: -0.18, mkt: 15.20, div: 0.70, aum: 92.0, freq: '月配', months: '1～12月 (每月)' },
+    '00946': { name: '00946 群益科技高息成長', par: 10.00, inc: 0.25, cap: -0.35, mkt: 9.90, div: 0.50, aum: 135.0, freq: '月配', months: '1～12月 (每月)' },
+    '00900': { name: '00900 富邦特選高股息30', par: 15.00, inc: 0.40, cap: -0.90, mkt: 14.50, div: 1.10, aum: 310.0, freq: '月配', months: '1～12月 (每月)' },
+    '00891': { name: '00891 中信關鍵半導體', par: 15.00, inc: 0.60, cap: 11.42, mkt: 27.02, div: 5.10, aum: 260.0, freq: '季配', months: '2、5、8、11月' },
+    '00892': { name: '00892 富邦台灣半導體', par: 15.00, inc: 0.45, cap: 11.88, mkt: 27.33, div: 6.46, aum: 95.0, freq: '半年配', months: '4、10月' },
+    '00927': { name: '00927 群益半導體收益', par: 15.00, inc: 0.85, cap: 12.55, mkt: 28.40, div: 1.92, aum: 410.0, freq: '季配', months: '1、4、7、10月' },
+    '00930': { name: '00930 永豐ESG低碳高息', par: 15.00, inc: 0.52, cap: 3.48, mkt: 19.00, div: 1.36, aum: 88.0, freq: '雙月配', months: '1、3、5、7、9、11月' },
+    '00932': { name: '00932 兆豐永續高息等權', par: 15.00, inc: 0.48, cap: 1.52, mkt: 17.00, div: 1.12, aum: 65.0, freq: '季配', months: '1、4、7、10月' },
+    '00907': { name: '00907 永豐優息存股', par: 15.00, inc: 0.55, cap: 0.65, mkt: 16.20, div: 0.92, aum: 78.0, freq: '雙月配', months: '2、4、6、8、10、12月' },
+    '00888': { name: '00888 永豐台灣ESG', par: 15.00, inc: 0.40, cap: 0.60, mkt: 16.00, div: 0.80, aum: 110.0, freq: '季配', months: '1、4、7、10月' },
+    '0050':  { name: '0050 元大台灣50', par: 9.25, inc: 0.55, cap: 83.05, mkt: 92.85, div: 2.50, aum: 4350.0, freq: '半年配', months: '1、7月' },
+    '006208':{ name: '006208 富邦台50', par: 30.00, inc: 2.40, cap: 81.60, mkt: 114.00, div: 2.80, aum: 1720.0, freq: '半年配', months: '7、11月' },
+    '00922': { name: '00922 國泰台灣領袖50', par: 15.00, inc: 0.60, cap: 6.40, mkt: 22.00, div: 1.10, aum: 215.0, freq: '半年配', months: '3、10月' },
+    '00923': { name: '00923 群益台ESG低碳50', par: 15.00, inc: 0.55, cap: 6.45, mkt: 22.00, div: 1.15, aum: 240.0, freq: '半年配', months: '2、8月' },
+    '00935': { name: '00935 野村臺灣新科技50', par: 15.00, inc: 0.50, cap: 6.50, mkt: 22.00, div: 1.20, aum: 195.0, freq: '半年配', months: '3、9月' },
+    '009816':{ name: '009816 凱基台灣TOP50', par: 10.00, inc: 0.10, cap: 0.40, mkt: 10.50, div: 0.00, aum: 160.0, freq: '不配息', months: '無 (累積型)' },
+    '00757': { name: '00757 統一FANG+', par: 20.00, inc: 0.00, cap: 75.00, mkt: 95.00, div: 0.00, aum: 420.0, freq: '不配息', months: '無 (累積型)' },
+    '00830': { name: '00830 國泰費城半導體', par: 15.00, inc: 0.40, cap: 32.60, mkt: 48.00, div: 1.00, aum: 310.0, freq: '年配', months: '11月' },
+    '00881': { name: '00881 國泰台灣5G+', par: 15.00, inc: 0.65, cap: 8.35, mkt: 24.00, div: 1.40, aum: 580.0, freq: '半年配', months: '1、8月' },
+    '00941': { name: '00941 中信上游半導體', par: 15.00, inc: 0.10, cap: 1.90, mkt: 17.00, div: 0.00, aum: 190.0, freq: '不配息', months: '無 (累積型)' },
+    '00679B':{ name: '00679B 元大美債20年', par: 40.00, inc: 0.35, cap: -10.35, mkt: 30.00, div: 1.35, aum: 2980.0, freq: '季配', months: '2、5、8、11月' },
+    '00687B':{ name: '00687B 國泰20年美債', par: 40.00, inc: 0.38, cap: -9.38, mkt: 31.00, div: 1.40, aum: 2650.0, freq: '季配', months: '3、6、9、12月' },
+    '00937B':{ name: '00937B 群益ESG投等債20+', par: 15.00, inc: 0.12, cap: 0.88, mkt: 16.00, div: 0.96, aum: 2450.0, freq: '月配', months: '1～12月 (每月)' },
+    '00864B':{ name: '00864B 中信美國公債0-1', par: 40.00, inc: 0.15, cap: 5.85, mkt: 46.00, div: 0.00, aum: 185.0, freq: '不配息', months: '無 (累積型)' }
+  };
+
+  const MUTUAL_FUND_DB = {
+    '安聯':   { name: '安聯台灣科技基金（共同基金）', par: 10.00, inc: 1.50, cap: 165.00, mkt: 176.50, div: 0, aum: 480.0, freq: '不配息', months: '無 (累積型)' },
+    '野村':   { name: '野村優質基金（共同基金）', par: 10.00, inc: 1.20, cap: 138.80, mkt: 150.00, div: 0, aum: 320.0, freq: '不配息', months: '無 (累積型)' },
+    '統一':   { name: '統一黑馬基金（共同基金）', par: 10.00, inc: 1.10, cap: 142.90, mkt: 154.00, div: 0, aum: 210.0, freq: '不配息', months: '無 (累積型)' },
+    '摩根':   { name: '摩根台灣增長基金（共同基金）', par: 10.00, inc: 0.90, cap: 98.10, mkt: 109.00, div: 0, aum: 145.0, freq: '不配息', months: '無 (累積型)' },
+    '復華':   { name: '復華中小精選基金（共同基金）', par: 10.00, inc: 0.80, cap: 112.20, mkt: 123.00, div: 0, aum: 175.0, freq: '不配息', months: '無 (累積型)' },
+    '聯博':   { name: '聯博全球高收益債券基金（共同基金）', par: 10.00, inc: 0.45, cap: -1.25, mkt: 9.20, div: 0.65, aum: 1680.0, freq: '月配', months: '1～12月 (每月)' },
+    '貝萊德': { name: '貝萊德世界科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 74.80, mkt: 85.00, div: 0, aum: 3850.0, freq: '不配息', months: '無 (累積型)' },
+    '富蘭克林':{ name: '富蘭克林坦伯頓科技基金（共同基金）', par: 10.00, inc: 0.20, cap: 42.80, mkt: 53.00, div: 0, aum: 3100.0, freq: '不配息', months: '無 (累積型)' }
+  };
+
+  function inferDefaultPar(codeStr, refPrice) {
+    const c = String(codeStr || '').trim().toUpperCase();
+    if (ETF_META_DB[c] && ETF_META_DB[c].par) return ETF_META_DB[c].par;
+    if (/^00\d{3,4}A$/.test(c)) return 10.00;
+    if (/^0098\d{2}$/.test(c)) return 10.00;
+    if (/^009[679]\d$/.test(c) && c !== '00965') return 10.00;
+    if (/^00\d{3,4}B$/.test(c)) return (refPrice && refPrice > 0 && refPrice < 22) ? 15.00 : 40.00;
+    if (refPrice && refPrice > 0 && refPrice < 13.5) return 10.00;
+    return 15.00;
+  }
+
+  function inferDefaultAum(tickerStr) {
+    const raw = String(tickerStr || '').trim();
+    const mCode = raw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    if (mCode) {
+      const c = mCode[1].toUpperCase();
+      return (ETF_META_DB[c] && ETF_META_DB[c].aum) ? ETF_META_DB[c].aum : 0;
+    }
+    for (const k of Object.keys(MUTUAL_FUND_DB)) {
+      if (raw.includes(k) && MUTUAL_FUND_DB[k].aum) return MUTUAL_FUND_DB[k].aum;
+    }
+    return 0;
+  }
+
+  function inferDefaultSchedule(tickerStr, divAmt) {
+    const raw = String(tickerStr || '').trim();
+    const mCode = raw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    if (mCode) {
+      const c = mCode[1].toUpperCase();
+      if (ETF_META_DB[c]) return { freq: ETF_META_DB[c].freq, months: ETF_META_DB[c].months };
+      return (!divAmt || divAmt <= 0) ? { freq: '不配息', months: '無 (累積型)' } : { freq: '季配', months: '依公告月份' };
+    }
+    for (const k of Object.keys(MUTUAL_FUND_DB)) {
+      if (raw.includes(k)) return { freq: MUTUAL_FUND_DB[k].freq, months: MUTUAL_FUND_DB[k].months };
+    }
+    return (!divAmt || divAmt <= 0) ? { freq: '不配息', months: '無 (累積型)' } : { freq: '季配', months: '依公告月份' };
+  }
+
+  function onNavFreqChange() {
+    const freq = document.getElementById('navDivFreq').value;
+    const mInp = document.getElementById('navDivMonths');
+    if (freq === '月配') mInp.value = '1～12月 (每月)';
+    else if (freq === '不配息') mInp.value = '無 (累積型)';
+    else if (freq === '雙月配' && (mInp.value.includes('1～12') || mInp.value.includes('無'))) mInp.value = '1、3、5、7、9、11月';
+    else if (freq === '季配' && (mInp.value.includes('1～12') || mInp.value.includes('無'))) mInp.value = '3、6、9、12月';
+    else if (freq === '半年配' && (mInp.value.includes('1～12') || mInp.value.includes('無'))) mInp.value = '1、7月';
+    else if (freq === '年配' && (mInp.value.includes('1～12') || mInp.value.includes('無'))) mInp.value = '11月';
+    updateTabNAV();
+  }
+
+  function fillNavFormFields(name, par, inc, cap, mkt, div, aum = 0, freq = '', months = '') {
+    const finalAum = (aum && aum > 0) ? aum : inferDefaultAum(name);
+    const sched = (freq && months) ? { freq, months } : inferDefaultSchedule(name, div);
+    document.getElementById('navTicker').value = name;
+    document.getElementById('navPar').value = par.toFixed(2);
+    document.getElementById('navIncomeEq').value = inc.toFixed(2);
+    document.getElementById('navCapEq').value = cap.toFixed(2);
+    document.getElementById('navMarketPrice').value = mkt.toFixed(2);
+    document.getElementById('navEstDiv').value = div.toFixed(2);
+    document.getElementById('navAum').value = finalAum > 0 ? finalAum.toFixed(1) : '0';
+    document.getElementById('navDivFreq').value = sched.freq;
+    document.getElementById('navDivMonths').value = sched.months;
+    document.getElementById('navKnownTotal').value = '';
+  }
+
+  function setNavPreset(name, par, inc, cap, mkt, div, aum = 0, freq = '', months = '') {
+    fillNavFormFields(name, par, inc, cap, mkt, div, aum, freq, months);
+    updateTabNAV();
+  }
+
+  function quickLookupCode(code) {
+    document.getElementById('navTicker').value = code;
+    lookupFundOrEtf();
+  }
+
+  function calcCapEqFromTotal() {
+    const known = parseFloat(document.getElementById('navKnownTotal').value);
+    const par = parseNum('navPar', 0);
+    const inc = parseNum('navIncomeEq', 0);
+    if (Number.isFinite(known) && known > 0) {
+      document.getElementById('navCapEq').value = +(known - par - inc).toFixed(2);
+      if (!document.getElementById('navMarketPrice').value) document.getElementById('navMarketPrice').value = known.toFixed(2);
+      updateTabNAV();
+      showToast('已依公告總淨值反推資本損益平準金');
+    }
+  }
+
+  let twseEtfCache = { ts: 0, map: null };
+  async function fetchAllTwseEtfsMap(forceRefresh = false) {
+    if (!forceRefresh && twseEtfCache.map && (Date.now() - twseEtfCache.ts) < 300000) {
+      return twseEtfCache.map;
+    }
+    const targetUrl = 'https://mis.twse.com.tw/stock/data/all_etf.txt';
+    const json = await fetchJsonViaProxy(targetUrl, 7500);
+    if (!json) return twseEtfCache.map || {};
+
+    const items = [];
+    if (Array.isArray(json.a1)) {
+      json.a1.forEach(group => {
+        if (group && Array.isArray(group.msgArray)) items.push(...group.msgArray);
+      });
+    }
+    if (Array.isArray(json.a)) items.push(...json.a);
+
+    if (items.length === 0) return twseEtfCache.map || {};
+
+    const map = {};
+    items.forEach(item => {
+      const c = String(item.a || '').trim().toUpperCase();
+      if (!c) return;
+      const mkt = parseFloat(item.e);
+      let nav = parseFloat(item.f);
+      if (!Number.isFinite(nav) || nav <= 0) nav = parseFloat(item.h);
+      const rawUnits = parseFloat(String(item.c || '').replace(/,/g, ''));
+      let estAum = null;
+      const refP = (Number.isFinite(mkt) && mkt > 0) ? mkt : ((Number.isFinite(nav) && nav > 0) ? nav : 0);
+      if (Number.isFinite(rawUnits) && rawUnits > 0 && refP > 0) {
+        const aumExact = (rawUnits * refP) / 1e8;
+        const aumThousand = (rawUnits * 1000 * refP) / 1e8;
+        if (aumExact >= 0.5 && aumExact <= 30000) estAum = +aumExact.toFixed(1);
+        else if (aumThousand >= 0.5 && aumThousand <= 30000) estAum = +aumThousand.toFixed(1);
+      }
+      map[c] = {
+        name: String(item.b || '').trim(),
+        mkt: Number.isFinite(mkt) && mkt > 0 ? mkt : null,
+        nav: Number.isFinite(nav) && nav > 0 ? nav : null,
+        aum: estAum
+      };
+    });
+
+    if (Object.keys(map).length > 0) {
+      twseEtfCache = { ts: Date.now(), map };
+    }
+    return map;
+  }
+
+  async function fetchFinMindAnnualDividend(code) {
+    try {
+      const start2y = getPastDateStr(480);
+      const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividend&data_id=' + encodeURIComponent(code) + '&start_date=' + start2y;
+      const res = await fetchWithTimeout(url, 6500);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+
+      const byExDate = {};
+      json.data.forEach(r => {
+        const exDate = (r.CashExDividendTradingDate || '').trim();
+        const cash = (Number(r.CashEarningsDistribution) || 0) + (Number(r.CashStatutorySurplus) || 0);
+        if (exDate && cash > 0) byExDate[exDate] = Math.max(byExDate[exDate] || 0, cash);
+      });
+
+      const rawDates = Object.keys(byExDate).sort();
+      if (rawDates.length === 0) return null;
+
+      const mergedEvents = [];
+      rawDates.forEach(d => {
+        const ts = new Date(d).getTime();
+        const cash = byExDate[d];
+        if (mergedEvents.length > 0) {
+          const prev = mergedEvents[mergedEvents.length - 1];
+          if ((ts - prev.ts) / 86400000 <= 18) {
+            prev.cash = Math.max(prev.cash, cash);
+            return;
+          }
+        }
+        mergedEvents.push({ date: d, ts, cash });
+      });
+
+      let freq = '季配', maxCount = 4;
+      if (mergedEvents.length >= 2) {
+        const gaps = [];
+        for (let i = 1; i < mergedEvents.length; i++) {
+          const g = (mergedEvents[i].ts - mergedEvents[i - 1].ts) / 86400000;
+          if (g > 0) gaps.push(g);
+        }
+        gaps.sort((a, b) => a - b);
+        const gapDays = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)] : 90;
+        if (gapDays > 0 && gapDays < 45 && mergedEvents.length >= 5) { freq = '月配'; maxCount = 12; }
+        else if (gapDays >= 45 && gapDays <= 70 && mergedEvents.length >= 3) { freq = '雙月配'; maxCount = 6; }
+        else if (gapDays > 70 && gapDays <= 140) { freq = '季配'; maxCount = 4; }
+        else if (gapDays > 140 && gapDays <= 280) { freq = '半年配'; maxCount = 2; }
+        else if (gapDays > 280) { freq = '年配'; maxCount = 1; }
+      } else if (mergedEvents.length === 1) { freq = '年配'; maxCount = 1; }
+
+      const knownMeta = ETF_META_DB[String(code || '').toUpperCase()];
+      if (knownMeta && knownMeta.freq && mergedEvents.length < 6 && freq === '月配' && knownMeta.freq !== '月配') {
+        freq = knownMeta.freq;
+        maxCount = freq === '季配' ? 4 : (freq === '半年配' ? 2 : (freq === '雙月配' ? 6 : 1));
+      }
+
+      const finalEvents = mergedEvents.slice(-maxCount);
+      let totalCash = 0;
+      const monthNums = [];
+      finalEvents.forEach(ev => {
+        totalCash += ev.cash;
+        const mNum = parseInt(ev.date.split('-')[1], 10);
+        if (!isNaN(mNum) && !monthNums.includes(mNum)) monthNums.push(mNum);
+      });
+      monthNums.sort((a, b) => a - b);
+
+      let monthsStr = '';
+      if (freq === '月配' || monthNums.length >= 10) { freq = '月配'; monthsStr = '1～12月 (每月)'; }
+      else if (monthNums.length > 0) { monthsStr = monthNums.join('、') + '月'; }
+
+      return totalCash > 0 ? { totalCash: +totalCash.toFixed(3), freq, months: monthsStr } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  let navLookupBusy = false;
+  async function lookupFundOrEtf() {
+    if (navLookupBusy) return;
+    const raw = document.getElementById('navTicker').value.trim();
+    const msg = document.getElementById('navFetchMsg');
+    const btn = document.getElementById('btnFetchNavMkt');
+    if (!raw) return;
+
+    const codeMatch = raw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    if (!codeMatch) {
+      let mfHit = null;
+      Object.keys(MUTUAL_FUND_DB).forEach(k => { if (raw.includes(k)) mfHit = MUTUAL_FUND_DB[k]; });
+      if (mfHit) {
+        setNavPreset(mfHit.name, mfHit.par, mfHit.inc, mfHit.cap, mfHit.mkt, mfHit.div, mfHit.aum, mfHit.freq, mfHit.months);
+        msg.textContent = '✅ 已載入「' + mfHit.name + '」基準結構（' + mfHit.freq + '・' + mfHit.months + '）。';
+        msg.style.color = 'var(--emerald)';
+      } else {
+        const displayFundName = raw.includes('基金') ? raw : (raw + '（共同基金）');
+        document.getElementById('navTicker').value = displayFundName;
+        msg.textContent = 'ℹ️ 已套用基金名稱「' + displayFundName + '」，請依投信官網公告填入當日淨值與平準金。';
+        msg.style.color = 'var(--amber)';
+        updateTabNAV();
+      }
+      return;
+    }
+
+    const code = codeMatch[1].toUpperCase();
+    const meta = ETF_META_DB[code];
+    let par = meta ? meta.par : inferDefaultPar(code, 0);
+    let inc = meta ? meta.inc : (par <= 10 ? 0.25 : 0.50);
+    let cap = meta ? meta.cap : 0.00;
+    let mkt = meta ? meta.mkt : (par + inc);
+    let div = meta ? meta.div : 1.00;
+    let aum = meta ? (meta.aum || 0) : 0;
+    let freq = meta ? meta.freq : '季配';
+    let months = meta ? meta.months : '3、6、9、12月';
+    let fullName = meta ? meta.name : (SECURITY_NAME_CACHE[code] ? (code + ' ' + SECURITY_NAME_CACHE[code]) : code);
+
+    setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months);
+    navLookupBusy = true;
+    btn.disabled = true;
+    msg.textContent = '⏳ 正在連線查詢 ' + code + ' 名稱、最新市價、總市值與除息月份頻率...';
+    msg.style.color = 'var(--primary)';
+
+    try {
+      const [nameRes, histRes, twseMap, annDiv] = await Promise.allSettled([
+        fetchTaiwanSecurityName(code),
+        fetchSingleStockHistory(code),
+        fetchAllTwseEtfsMap(false),
+        fetchFinMindAnnualDividend(code)
+      ]);
+
+      const etfRt = (twseMap.status === 'fulfilled' && twseMap.value) ? twseMap.value[code] : null;
+      let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+      if (etfRt && etfRt.name) resolvedCn = etfRt.name;
+      if (resolvedCn && !meta) fullName = code + ' ' + resolvedCn;
+
+      let gotLivePrice = false, gotLiveNav = false, dateLabel = '';
+      if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
+        const lastBar = histRes.value.bars[histRes.value.bars.length - 1];
+        mkt = lastBar.close; dateLabel = lastBar.date; gotLivePrice = true;
+      }
+      if (etfRt) {
+        if (etfRt.mkt) { mkt = etfRt.mkt; gotLivePrice = true; }
+        if (etfRt.nav) { cap = +(etfRt.nav - par - inc).toFixed(2); gotLiveNav = true; }
+        if (etfRt.aum) aum = etfRt.aum;
+      }
+      if (!meta && gotLivePrice) {
+        const refinedPar = inferDefaultPar(code, mkt);
+        if (refinedPar !== par) { par = refinedPar; if (par <= 10 && inc === 0.50) inc = 0.25; }
+      }
+      if (!gotLiveNav && gotLivePrice) cap = +(mkt - par - inc).toFixed(2);
+
+      if (annDiv.status === 'fulfilled' && annDiv.value) {
+        div = annDiv.value.totalCash;
+        if (annDiv.value.freq) freq = annDiv.value.freq;
+        if (annDiv.value.months) months = annDiv.value.months;
+      }
+
+      setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months);
+      if (gotLivePrice || gotLiveNav) {
+        const aumNote = aum > 0 ? '、總市值 $' + fmtDec(aum, 1) + ' 億' : '';
+        msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + aumNote + '、' + freq + ' (' + months + ')、年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
+        msg.style.color = 'var(--emerald)';
+      } else {
+        msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（' + freq + '・' + months + '）。';
+        msg.style.color = 'var(--emerald)';
+      }
+    } finally {
+      navLookupBusy = false;
+      btn.disabled = false;
+    }
+  }
+
+  function computeNavMetrics(par, inc, cap, mkt, div) {
+    const totalNav = +(par + inc + cap).toFixed(4);
+    const premPct = (totalNav > 0 && mkt > 0) ? ((mkt - totalNav) / totalNav) * 100 : 0;
+    const pool = Math.max(0, inc) + Math.max(0, cap);
+    const poolRatio = totalNav > 0 ? (pool / totalNav) * 100 : 0;
+    const basePrice = mkt > 0 ? mkt : totalNav;
+    const yld = (basePrice > 0 && div > 0) ? (div / basePrice) * 100 : 0;
+    const years = div > 0 ? (pool / div) : Infinity;
+    const incShareOfPool = pool > 0 ? (Math.max(0, inc) / pool) * 100 : 0;
+
+    let statusLevel = 'green', statusShort = '🟢 雙引擎配息充足';
+    let statusDesc = '收益平準金與資本損益平準金皆為正值，同時具備配發股息與資本利得資格，配息續航力穩健。';
+
+    if (div <= 0) {
+      if (totalNav < par) {
+        statusLevel = 'amber'; statusShort = '🟡 累積型（淨值低於面額）';
+        statusDesc = '不配息累積型標的目前淨值低於發行面額，適合評估長線趨勢與定期定額攤平成本。';
+      } else {
+        statusLevel = 'green'; statusShort = '🟢 累積型淨值成長結構';
+        statusDesc = '不配息累積型基金將股息與資本利得全數滾入淨值複利成長，適合長期資本增值。';
+      }
+    } else if (inc <= 0 && cap <= 0) {
+      statusLevel = 'red'; statusShort = '🔴 破發／配息水庫偏緊';
+      statusDesc = '收益平準金與資本損益平準金均無餘額（淨值低於基本面額），配息能力大幅受限。';
+    } else if (cap <= 0 && inc > 0) {
+      statusLevel = 'amber'; statusShort = '🟡 資本利得受限（僅股息）';
+      statusDesc = '資本損益平準金為負值，依法投信不可配發資本利得，僅能動用股利與收益平準金配息，需留意配息調整風險。';
+    } else if (cap > 0 && inc < div * 0.25) {
+      statusLevel = 'amber'; statusShort = '🟡 偏重資本利得配息';
+      statusDesc = '可分配資源主要來自資本損益平準金，若遇市場大幅回檔導致資本利得縮水，配息波動度會較高。';
+    }
+    return { totalNav, premPct, pool, poolRatio, yld, years, incShareOfPool, statusLevel, statusShort, statusDesc };
+  }
+
+  function enrichTickerLabel(t) {
+    const clean = String(t || '').trim().toUpperCase();
+    if (/^(00\d{3,4}[A-Z]?|\d{4,6})$/.test(clean) && SECURITY_NAME_CACHE[clean]) return clean + ' ' + SECURITY_NAME_CACHE[clean];
+    return t;
+  }
+
+  function getDefaultTrackedPortfolio() {
+    const defaultCodes = ['00406A', '00984A', '00891', '00892', '00917', '00927', '00918', '00919', '00878', '0056'];
+    return defaultCodes.map(c => {
+      const m = ETF_META_DB[c];
+      return { ticker: m.name, par: m.par, inc: m.inc, cap: m.cap, mkt: m.mkt, div: m.div, aum: m.aum, freq: m.freq, months: m.months };
+    });
+  }
+
+  function getNavRecords() {
+    const saved = safeStorage.getItem('wealth_nav_records');
+    if (saved !== null) {
+      try {
+        const arr = JSON.parse(saved);
+        if (Array.isArray(arr)) {
+          return arr.map(it => {
+            const enrichedName = enrichTickerLabel(it.ticker);
+            const mCode = enrichedName.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+            const code = mCode ? mCode[1].toUpperCase() : '';
+            let fixedPar = it.par, fixedInc = it.inc, fixedCap = it.cap;
+            if (code) {
+              const expectedPar = inferDefaultPar(code, it.mkt);
+              if (fixedPar === 15.00 && expectedPar !== 15.00) {
+                fixedPar = expectedPar;
+                if (fixedPar <= 10 && fixedInc === 0.50) fixedInc = 0.25;
+                if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
+              }
+            }
+            const isStaleAum = (code && it.aum === 480.0) || (code === '00406A' && it.aum === 85.0);
+            const resolvedAum = (it.aum && it.aum > 0 && !isStaleAum) ? it.aum : inferDefaultAum(enrichedName);
+            const defSched = inferDefaultSchedule(enrichedName, it.div);
+            return { ...it, ticker: enrichedName, par: fixedPar, inc: fixedInc, cap: fixedCap, aum: resolvedAum, freq: it.freq || defSched.freq, months: it.months || defSched.months };
+          });
+        }
+      } catch (e) {}
+    }
+    return getDefaultTrackedPortfolio();
+  }
+
+  function updateTabNAV(syncStorage = true) {
+    const par = parseNum('navPar', 0);
+    const inc = parseNum('navIncomeEq', 0);
+    const cap = parseNum('navCapEq', 0);
+    const mkt = Math.max(0, parseNum('navMarketPrice', 0));
+    const div = Math.max(0, parseNum('navEstDiv', 0));
+    const aum = Math.max(0, parseNum('navAum', 0));
+    const freq = document.getElementById('navDivFreq').value || '季配';
+    const months = document.getElementById('navDivMonths').value.trim();
+
+    const m = computeNavMetrics(par, inc, cap, mkt, div);
+    const aumDisp = aum > 0 ? (' ｜ 總市值：$' + fmtDec(aum, 1) + ' 億') : '';
+    document.getElementById('navTotalDisp').textContent = '合計淨值：$' + fmtDec(m.totalNav, 2) + aumDisp;
+    document.getElementById('kpiNavVal').textContent = '$' + fmtDec(m.totalNav, 2);
+
+    const premEl = document.getElementById('kpiNavPremBadge');
+    let premText = '0.00%';
+    if (mkt <= 0 || Math.abs(m.premPct) < 0.02) { premEl.innerHTML = '<span class="badge badge-green">貼近淨值 (0.00%)</span>'; premText = '貼近淨值'; }
+    else if (m.premPct > 1.0) { premEl.innerHTML = '<span class="badge badge-red">⚠️ 溢價 +' + m.premPct.toFixed(2) + '% (勿追高)</span>'; premText = '溢價 +' + m.premPct.toFixed(2) + '%'; }
+    else if (m.premPct < -0.5) { premEl.innerHTML = '<span class="badge badge-green">🟢 折價 ' + m.premPct.toFixed(2) + '% (低於淨值)</span>'; premText = '折價 ' + m.premPct.toFixed(2) + '%'; }
+    else { premEl.innerHTML = '<span class="badge badge-green">合理 (' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%)</span>'; premText = (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%'; }
+
+    document.getElementById('kpiNavPool').textContent = '$' + fmtDec(m.pool, 2);
+    document.getElementById('kpiNavPoolRatio').textContent = '佔淨值 ' + m.poolRatio.toFixed(1) + '%';
+    document.getElementById('kpiNavYears').textContent = isFinite(m.years) ? (m.years.toFixed(2) + ' 年') : '累積不配息';
+    document.getElementById('kpiNavYield').textContent = '殖利率 ' + m.yld.toFixed(2) + '%（' + freq + '）';
+    document.getElementById('kpiNavTaxFree').textContent = m.incShareOfPool.toFixed(1) + '%';
+
+    const posSum = Math.max(0.01, Math.max(0, par) + Math.max(0, inc) + Math.max(0, cap));
+    const wPar = (Math.max(0, par) / posSum) * 100, wInc = (Math.max(0, inc) / posSum) * 100, wCap = (Math.max(0, cap) / posSum) * 100;
+    document.getElementById('barNavPar').style.width = wPar.toFixed(1) + '%';
+    document.getElementById('barNavInc').style.width = wInc.toFixed(1) + '%';
+    document.getElementById('barNavCap').style.width = wCap.toFixed(1) + '%';
+
+    document.getElementById('navLegendText').innerHTML =
+      '⬜ 基本面額：<strong>$' + fmtDec(par, 2) + '</strong> (' + wPar.toFixed(1) + '%) ｜ ' +
+      '🟩 收益平準金：<strong>$' + fmtDec(inc, 2) + '</strong> (' + wInc.toFixed(1) + '%) ｜ ' +
+      '🟦 資本損益平準金：<strong class="' + (cap >= 0 ? 'pos' : 'neg') + '">' + (cap >= 0 ? '$' : '-$') + fmtDec(Math.abs(cap), 2) + '</strong><br>' +
+      '📅 配息頻率：<strong>' + escapeHtml(freq) + '</strong> ｜ 除息月份：<strong>' + escapeHtml(months || '依投信公告') + '</strong>';
+
+    const vBox = document.getElementById('navVerdictBox');
+    const vTitle = document.getElementById('navVerdictTitle');
+    vBox.style.background = m.statusLevel === 'green' ? 'var(--emerald-bg)' : (m.statusLevel === 'amber' ? 'var(--amber-bg)' : 'var(--rose-bg)');
+    vBox.style.borderLeftColor = m.statusLevel === 'green' ? 'var(--emerald)' : (m.statusLevel === 'amber' ? 'var(--amber)' : 'var(--rose)');
+    vTitle.style.color = vBox.style.borderLeftColor;
+    vTitle.textContent = m.statusShort;
+    document.getElementById('navVerdictDesc').textContent = m.statusDesc;
+
+    const curTickerRaw = document.getElementById('navTicker').value.trim();
+    latestNavSummary = escapeHtml(curTickerRaw || '未指定') + '｜折溢價 ' + escapeHtml(premText) + '｜' + escapeHtml(m.statusShort);
+    syncChecklistContext();
+
+    if (syncStorage) {
+      const curCodeMatch = curTickerRaw.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+      const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
+      const existingList = getNavRecords();
+      let changedExisting = false;
+      existingList.forEach(item => {
+        const mCode = item.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+        const sameCode = curCode && mCode && mCode[1].toUpperCase() === curCode;
+        if (item.ticker === curTickerRaw || sameCode) {
+          if (item.par !== par || item.inc !== inc || item.cap !== cap || item.mkt !== mkt || item.div !== div ||
+              (item.aum || 0) !== aum || (item.freq || '') !== freq || (item.months || '') !== months) {
+            item.ticker = enrichTickerLabel(curTickerRaw);
+            item.par = par; item.inc = inc; item.cap = cap; item.mkt = mkt; item.div = div;
+            item.aum = aum; item.freq = freq; item.months = months;
+            changedExisting = true;
+          }
+        }
+      });
+      if (changedExisting) safeStorage.setItem('wealth_nav_records', JSON.stringify(existingList));
+      renderNavRecords();
+    }
+  }
+
+  function saveNavRecord() {
+    const ticker = enrichTickerLabel(document.getElementById('navTicker').value.trim() || '未命名基金');
+    const par = parseNum('navPar', 0);
+    const inc = parseNum('navIncomeEq', 0);
+    const cap = parseNum('navCapEq', 0);
+    const mkt = Math.max(0, parseNum('navMarketPrice', 0));
+    const div = Math.max(0, parseNum('navEstDiv', 0));
+    const aum = Math.max(0, parseNum('navAum', 0)) || inferDefaultAum(ticker);
+    const freq = document.getElementById('navDivFreq').value || '季配';
+    const months = document.getElementById('navDivMonths').value.trim();
+
+    const newCodeMatch = ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    const newCode = newCodeMatch ? newCodeMatch[1].toUpperCase() : null;
+    const list = getNavRecords().filter(item => {
+      if (item.ticker === ticker) return false;
+      if (newCode) {
+        const oldMatch = item.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+        if (oldMatch && oldMatch[1].toUpperCase() === newCode) return false;
+      }
+      return true;
+    });
+    list.unshift({ ticker, par, inc, cap, mkt, div, aum, freq, months });
+    safeStorage.setItem('wealth_nav_records', JSON.stringify(list.slice(0, 80)));
+    renderNavRecords();
+    showToast('✅ 已加入比較表：' + ticker);
+  }
+
+  function removeNavRecord(idx) {
+    const list = getNavRecords();
+    list.splice(idx, 1);
+    safeStorage.setItem('wealth_nav_records', JSON.stringify(list));
+    renderNavRecords();
+  }
+
+  function resetDefaultNavRecords() {
+    safeStorage.removeItem('wealth_nav_records');
+    renderNavRecords();
+    showToast('已還原預設 10 檔核心追蹤清單');
+  }
+
+  function clearNavRecords() {
+    if (!window.confirm('確定要清空比較表中全部標的嗎？（之後可按「還原預設」或「載入全部內建」重新加入）')) return;
+    safeStorage.setItem('wealth_nav_records', '[]');
+    renderNavRecords();
+    showToast('已清空比較表');
+  }
+
+  function loadNavRecordToForm(idx) {
+    const item = getNavRecords()[idx];
+    if (!item) return;
+    setNavPreset(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0, item.freq || '', item.months || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function loadAllBuiltInFunds() {
+    const existing = getNavRecords();
+    const seen = new Set();
+    const merged = [];
+    existing.forEach(it => {
+      const mCode = it.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+      const key = mCode ? mCode[1].toUpperCase() : it.ticker;
+      if (!seen.has(key)) { seen.add(key); merged.push(it); }
+    });
+    Object.keys(ETF_META_DB).forEach(code => {
+      if (!seen.has(code)) {
+        seen.add(code);
+        const m = ETF_META_DB[code];
+        merged.push({ ticker: m.name, par: m.par, inc: m.inc, cap: m.cap, mkt: m.mkt, div: m.div, aum: m.aum, freq: m.freq, months: m.months });
+      }
+    });
+    Object.keys(MUTUAL_FUND_DB).forEach(k => {
+      const mf = MUTUAL_FUND_DB[k];
+      if (!seen.has(mf.name)) {
+        seen.add(mf.name);
+        merged.push({ ticker: mf.name, par: mf.par, inc: mf.inc, cap: mf.cap, mkt: mf.mkt, div: mf.div, aum: mf.aum, freq: mf.freq, months: mf.months });
+      }
+    });
+    safeStorage.setItem('wealth_nav_records', JSON.stringify(merged));
+    updateTabNAV(false);
+    renderNavRecords();
+    refreshAllNavRecords();
+  }
+
+  function csvCell(val) {
+    return '"' + String(val == null ? '' : val).replace(/"/g, '""') + '"';
+  }
+
+  function exportNavTableCSV() {
+    const list = getNavRecords();
+    if (list.length === 0) { showToast('比較表目前無資料可匯出'); return; }
+    const enriched = list.map(it => {
+      const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
+      return { it, m, basePrice: it.mkt > 0 ? it.mkt : m.totalNav };
+    });
+    const divPayers = enriched.filter(x => x.m.yld > 0);
+    const avgYield = divPayers.length > 0 ? divPayers.reduce((a, b) => a + b.m.yld, 0) / divPayers.length : 0;
+
+    const headers = ['基金/ETF名稱', '配息頻率', '除息月份', '總市值(億元)', '市價', '單位淨值', '折溢價(%)', '基本面額', '收益平準金', '資本損益平準金', '可分配佔比(%)', '年配息', '預估殖利率(%)', '原始支應年數', '基準化支應年數', '配息結構判定'];
+    const rows = [headers.join(',')];
+    enriched.forEach(x => {
+      const stdYrs = (avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))).toFixed(2) : '-';
+      const cols = [
+        csvCell(x.it.ticker), csvCell(x.it.freq || ''), csvCell(x.it.months || ''),
+        (x.it.aum || 0).toFixed(1), x.it.mkt.toFixed(2), x.m.totalNav.toFixed(2),
+        x.m.premPct.toFixed(2), x.it.par.toFixed(2), x.it.inc.toFixed(2), x.it.cap.toFixed(2),
+        x.m.poolRatio.toFixed(1), x.it.div.toFixed(3), x.m.yld.toFixed(2),
+        isFinite(x.m.years) ? x.m.years.toFixed(2) : '累積', stdYrs, csvCell(x.m.statusShort)
+      ];
+      rows.push(cols.join(','));
+    });
+
+    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '基金ETF淨值組成比較表_' + getPastDateStr(0) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('✅ 已匯出 CSV 報表');
+  }
+
+  function formatAumBadge(aumVal) {
+    if (!aumVal || aumVal <= 0) return '<span style="color:#94a3b8;">-</span>';
+    let tag = '<br><span style="font-size:10.5px; color:#64748b;">中小型規模</span>';
+    if (aumVal >= 1000) tag = '<br><span style="font-size:10.5px; color:var(--emerald); font-weight:700;">千億旗艦</span>';
+    else if (aumVal >= 100) tag = '<br><span style="font-size:10.5px; color:#2563eb; font-weight:700;">百億穩健</span>';
+    else if (aumVal < 2) tag = '<br><span style="font-size:10.5px; color:var(--rose); font-weight:700;">清算警戒</span>';
+    return '<strong>$' + fmtDec(aumVal, 1) + ' 億</strong>' + tag;
+  }
+
+  function formatFreqBadge(freq, months) {
+    const f = freq || '季配';
+    let bg = '#eff6ff', fg = '#1d4ed8';
+    if (f === '月配') { bg = '#ecfdf5'; fg = '#059669'; }
+    else if (f === '雙月配') { bg = '#f0fdf4'; fg = '#15803d'; }
+    else if (f === '半年配') { bg = '#fffbeb'; fg = '#b45309'; }
+    else if (f === '年配') { bg = '#fef2f2'; fg = '#be123c'; }
+    else if (f === '不配息') { bg = '#f1f5f9'; fg = '#64748b'; }
+    return '<span style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:' + bg + '; color:' + fg + ';">' + escapeHtml(f) + '</span>' +
+      '<br><span style="font-size:11.5px; color:#334155; font-weight:600;">' + escapeHtml(months || '-') + '</span>';
+  }
+
+  function renderNavRecords() {
+    const list = getNavRecords();
+    const tbody = document.getElementById('navCompareBody');
+    const banner = document.getElementById('navAvgBenchmarkBanner');
+    const kw = (document.getElementById('navSearchInput') ? document.getElementById('navSearchInput').value : '').trim().toUpperCase();
+    const freqFilter = document.getElementById('navFreqFilter') ? document.getElementById('navFreqFilter').value : 'all';
+    const sortBy = document.getElementById('navSortSelect') ? document.getElementById('navSortSelect').value : 'default';
+
+    const enriched = list.map((it, origIdx) => {
+      const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
+      return { it, origIdx, m, basePrice: it.mkt > 0 ? it.mkt : m.totalNav, aum: it.aum || 0 };
+    });
+
+    const divPayers = enriched.filter(x => x.m.yld > 0);
+    const avgYield = divPayers.length > 0 ? divPayers.reduce((a, x) => a + x.m.yld, 0) / divPayers.length : 0;
+    const totalAumSum = enriched.reduce((a, x) => a + x.aum, 0);
+
+    const coveredMonths = new Set();
+    divPayers.forEach(x => {
+      const f = x.it.freq || '', ms = x.it.months || '';
+      if (f === '月配' || ms.includes('1～12')) { for (let mo = 1; mo <= 12; mo++) coveredMonths.add(mo); }
+      else {
+        const nums = ms.match(/\d+/g);
+        if (nums) nums.forEach(n => { const v = parseInt(n, 10); if (v >= 1 && v <= 12) coveredMonths.add(v); });
+      }
+    });
+    let monthCoverageHtml = '';
+    if (coveredMonths.size === 12) monthCoverageHtml = ' ｜ 🗓️ 除息月份覆蓋：<strong style="color:var(--emerald);">1～12月全滿（月月領息達成）</strong>';
+    else if (coveredMonths.size > 0) {
+      const missing = [];
+      for (let mo = 1; mo <= 12; mo++) if (!coveredMonths.has(mo)) missing.push(mo + '月');
+      monthCoverageHtml = ' ｜ 🗓️ 除息月份覆蓋：<strong>' + coveredMonths.size + '/12 個月</strong>（尚缺 ' + missing.join('、') + '）';
+    }
+
+    enriched.forEach(x => {
+      x.stdYears = (avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))) : Infinity;
+      x.yieldDiff = x.m.yld - avgYield;
+    });
+    const rankedByStd = [...enriched].filter(x => isFinite(x.stdYears)).sort((a, b) => b.stdYears - a.stdYears);
+    rankedByStd.forEach((x, rIdx) => { x.stdRank = rIdx + 1; });
+
+    if (banner) {
+      if (enriched.length > 0) {
+        const topItem = rankedByStd[0];
+        banner.style.display = 'block';
+        banner.innerHTML = '📊 <strong>全表基準平均殖利率：' + avgYield.toFixed(2) + '%</strong>（共 ' + divPayers.length + ' 檔配息 / 總計 ' + enriched.length + ' 檔）' +
+          (totalAumSum > 0 ? ' ｜ 合計總市值：<strong>$' + fmtDec(totalAumSum, 1) + ' 億元</strong>' : '') +
+          (topItem ? ' ｜ 水庫厚度第 1 名：<strong>' + escapeHtml(topItem.it.ticker) + '</strong>（按均殖利率可支應 <strong>' + topItem.stdYears.toFixed(2) + ' 年</strong>）' : '') +
+          monthCoverageHtml;
+      } else banner.style.display = 'none';
+    }
+
+    let visible = enriched.filter(x => {
+      if (kw && !x.it.ticker.toUpperCase().includes(kw) && !(x.it.months || '').toUpperCase().includes(kw)) return false;
+      if (freqFilter !== 'all' && (x.it.freq || '') !== freqFilter) return false;
+      return true;
+    });
+
+    if (sortBy === 'stdYears_desc') visible.sort((a, b) => (isFinite(b.stdYears) ? b.stdYears : -1) - (isFinite(a.stdYears) ? a.stdYears : -1));
+    else if (sortBy === 'yield_desc') visible.sort((a, b) => b.m.yld - a.m.yld);
+    else if (sortBy === 'aum_desc') visible.sort((a, b) => b.aum - a.aum);
+    else if (sortBy === 'poolRatio_desc') visible.sort((a, b) => b.m.poolRatio - a.m.poolRatio);
+    else if (sortBy === 'prem_asc') visible.sort((a, b) => a.m.premPct - b.m.premPct);
+
+    if (tbody) {
+      if (visible.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:#94a3b8; padding:18px;">' + (enriched.length === 0 ? '尚無儲存的基金/ETF 淨值紀錄，請點「載入全部內建」或「還原預設」' : '無符合搜尋或篩選條件的標的') + '</td></tr>';
+      } else {
+        tbody.innerHTML = visible.map(x => {
+          const it = x.it, m = x.m, i = x.origIdx;
+          const badgeCls = m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red');
+          const premCls = m.premPct > 1.0 ? 'neg' : (m.premPct < -0.5 ? 'pos' : '');
+          const yieldDiffHtml = (m.yld > 0 && avgYield > 0)
+            ? '<br><span style="font-size:11px; color:' + (x.yieldDiff >= 0 ? 'var(--emerald)' : '#64748b') + ';">較均 ' + (x.yieldDiff >= 0 ? '+' : '') + x.yieldDiff.toFixed(2) + '%</span>' : '';
+
+          let stdCellHtml = '<span style="color:#94a3b8;">-</span>';
+          if (isFinite(x.stdYears)) {
+            const rankBadge = x.stdRank === 1
+              ? ' <span class="badge badge-green" style="font-size:10.5px; padding:1px 6px;">#1 第1厚</span>'
+              : (x.stdRank ? ' <span style="font-size:11px; color:#64748b;">#' + x.stdRank + '</span>' : '');
+            stdCellHtml = '<strong style="color:var(--primary);">' + x.stdYears.toFixed(2) + ' 年</strong>' + rankBadge +
+              '<br><span style="font-size:11px; color:#64748b;">按均 ' + avgYield.toFixed(2) + '% 算</span>';
+          }
+
+          return '<tr>' +
+            '<td><strong>' + escapeHtml(it.ticker) + '</strong></td>' +
+            '<td style="text-align:center;">' + formatFreqBadge(it.freq, it.months) + '</td>' +
+            '<td>' + formatAumBadge(x.aum) + '</td>' +
+            '<td>$' + fmtDec(it.mkt, 2) + ' / <strong>$' + fmtDec(m.totalNav, 2) + '</strong></td>' +
+            '<td class="' + premCls + '">' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</td>' +
+            '<td>$' + fmtDec(it.par, 2) + '</td>' +
+            '<td class="pos">$' + fmtDec(it.inc, 2) + '</td>' +
+            '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</td>' +
+            '<td><strong>' + m.poolRatio.toFixed(1) + '%</strong></td>' +
+            '<td><strong>' + m.yld.toFixed(2) + '%</strong> (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')' + yieldDiffHtml + '</td>' +
+            '<td>' + stdCellHtml + '</td>' +
+            '<td style="text-align:left;"><span class="badge ' + badgeCls + '">' + escapeHtml(m.statusShort) + '</span></td>' +
+            '<td style="text-align:center;"><button class="btn" style="padding:3px 7px; font-size:11px;" onclick="loadNavRecordToForm(' + i + ')">載入</button> <button class="btn" style="padding:3px 7px; font-size:11px; color:var(--rose);" onclick="removeNavRecord(' + i + ')">✕</button></td>' +
+            '</tr>';
+        }).join('');
+      }
+    }
+  }
+
+  let navBatchRefreshing = false;
+  async function refreshAllNavRecords() {
+    if (navBatchRefreshing) return;
+    const btn = document.getElementById('btnRefreshAllNav');
+    const banner = document.getElementById('navAvgBenchmarkBanner');
+    const list = getNavRecords();
+    if (list.length === 0) return;
+
+    navBatchRefreshing = true;
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 更新中 (0/' + list.length + ')'; }
+    if (banner) {
+      banner.style.display = 'block';
+      banner.innerHTML = '⏳ <strong>正在一次連線更新全部 ' + list.length + ' 檔基金 / ETF 之最新市價、淨值、總市值與除息月份...</strong>';
+    }
+
+    const curTickerRaw = document.getElementById('navTicker').value.trim();
+    const curCodeMatch = curTickerRaw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
+
+    try {
+      const twseEtfMap = await fetchAllTwseEtfsMap(true);
+      let doneCount = 0;
+      const batchSize = 4;
+
+      for (let start = 0; start < list.length; start += batchSize) {
+        const slice = list.slice(start, start + batchSize);
+        await Promise.allSettled(slice.map(async (item) => {
+          const mCode = item.ticker.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+          if (!mCode) {
+            for (const k of Object.keys(MUTUAL_FUND_DB)) {
+              if (item.ticker.includes(k)) {
+                const mf = MUTUAL_FUND_DB[k];
+                item.ticker = mf.name; item.par = mf.par; item.inc = mf.inc; item.cap = mf.cap;
+                item.mkt = mf.mkt; item.div = mf.div; item.aum = mf.aum; item.freq = mf.freq; item.months = mf.months;
+                break;
+              }
+            }
+            doneCount++; return;
+          }
+
+          const code = mCode[1].toUpperCase();
+          const meta = ETF_META_DB[code];
+          if (meta) { item.par = meta.par; if (!item.aum || item.aum <= 0) item.aum = meta.aum; }
+          else item.par = inferDefaultPar(code, item.mkt);
+
+          const [nameRes, histRes, annDiv] = await Promise.allSettled([
+            fetchTaiwanSecurityName(code),
+            fetchSingleStockHistory(code),
+            fetchFinMindAnnualDividend(code)
+          ]);
+
+          const etfRt = twseEtfMap[code] || null;
+          let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+          if (etfRt && etfRt.name) resolvedCn = etfRt.name;
+          if (resolvedCn) item.ticker = code + ' ' + resolvedCn;
+
+          let gotLivePrice = false, gotLiveNav = false;
+          if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
+            item.mkt = histRes.value.bars[histRes.value.bars.length - 1].close;
+            gotLivePrice = true;
+          }
+          if (etfRt) {
+            if (etfRt.mkt) { item.mkt = etfRt.mkt; gotLivePrice = true; }
+            if (etfRt.nav) { item.cap = +(etfRt.nav - item.par - item.inc).toFixed(2); gotLiveNav = true; }
+            if (etfRt.aum) item.aum = etfRt.aum;
+          }
+          if (!gotLiveNav && gotLivePrice) item.cap = +(item.mkt - item.par - item.inc).toFixed(2);
+          if (annDiv.status === 'fulfilled' && annDiv.value) {
+            item.div = annDiv.value.totalCash;
+            if (annDiv.value.freq) item.freq = annDiv.value.freq;
+            if (annDiv.value.months) item.months = annDiv.value.months;
+          }
+
+          if (curCode && curCode === code) {
+            fillNavFormFields(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0, item.freq || '', item.months || '');
+            updateTabNAV(false);
+          }
+          doneCount++;
+        }));
+
+        if (btn) btn.textContent = '⏳ 更新中 (' + doneCount + '/' + list.length + ')';
+        safeStorage.setItem('wealth_nav_records', JSON.stringify(list));
+        renderNavRecords();
+      }
+
+      safeStorage.setItem('wealth_nav_records', JSON.stringify(list));
+      navTableRefreshedOnce = true;
+      updateTabNAV(false);
+      renderNavRecords();
+      showToast('✅ 已完成全部 ' + list.length + ' 檔基金/ETF 更新');
+    } finally {
+      navBatchRefreshing = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🔄 一次更新全部基金最新數據';
+      }
+    }
+  }
+
+  function sendNavToIRR() {
+    const ticker = document.getElementById('navTicker').value.trim() || '自訂標的';
+    const par = parseNum('navPar', 0);
+    const inc = parseNum('navIncomeEq', 0);
+    const cap = parseNum('navCapEq', 0);
+    const mkt = Math.max(0, parseNum('navMarketPrice', 0));
+    const div = Math.max(0, parseNum('navEstDiv', 0));
+    const price = mkt > 0 ? mkt : Math.max(0.01, par + inc + cap);
+    document.getElementById('buyPrice').value = price.toFixed(2);
+    document.getElementById('annDiv').value = div.toFixed(2);
+    const tag = document.getElementById('irrTickerTag');
+    if (tag) tag.textContent = '精算標的：' + ticker;
+    updateTabIRR();
+    switchTab('tab_irr');
+    showToast('已帶入「' + ticker + '」至 IRR 精算');
+  }
+
+  // ====== Init & State Restore ======
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      const savedAlloc = safeStorage.getItem('wealth_alloc_cfg');
+      if (savedAlloc) {
+        const a = JSON.parse(savedAlloc);
+        if (Number.isFinite(a.cap)) document.getElementById('allocTotalCap').value = a.cap;
+        if (Number.isFinite(a.g)) document.getElementById('allocGrowth').value = a.g;
+        if (Number.isFinite(a.d)) document.getElementById('allocDiv').value = a.d;
+        if (Number.isFinite(a.c)) document.getElementById('allocCash').value = a.c;
+      }
+      const savedScan = safeStorage.getItem('wealth_scan_watchlist');
+      if (savedScan) document.getElementById('scanInput').value = savedScan;
+    } catch (e) {}
+
+    loadChecklistState();
+    updateTabMacro(false);
+    updateTabAlloc();
+    updateTabIRR();
+    updateChecklist();
+    updateTabNAV(false);
+    renderNavRecords();
+    syncChecklistContext();
+    fetchLiveMacroData();
+  });
+
+  window.addEventListener('resize', () => {
+    const dcaPanel = document.getElementById('tab_dca');
+    if (dcaPanel && dcaPanel.classList.contains('active')) updateTabDCA();
+  });
+
+  </script>
+</body>
+</html>

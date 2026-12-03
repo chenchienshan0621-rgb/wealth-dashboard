@@ -1,0 +1,9 @@
+# macOS & packaging artifacts (never commit)
+.DS_Store
+*.app/
+*.zip
+
+# Local env & temporary files
+.env
+*.local
+*.log
