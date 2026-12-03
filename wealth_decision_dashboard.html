@@ -847,7 +847,7 @@
 
   // ====== Smart Multi-Proxy JSON Fetcher ======
   let lastGoodProxyIdx = 0;
-  async function fetchJsonViaProxy(targetUrl, timeoutMs = 7500) {
+  async function fetchJsonViaProxy(targetUrl, timeoutMs = 7000) {
     const loaders = [
       async () => {
         const r = await fetchWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl), timeoutMs);
@@ -857,12 +857,12 @@
         return JSON.parse(w.contents);
       },
       async () => {
-        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), timeoutMs);
+        const r = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl), timeoutMs);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return await r.json();
       },
       async () => {
-        const r = await fetchWithTimeout('https://corsproxy.io/?url=' + encodeURIComponent(targetUrl), timeoutMs);
+        const r = await fetchWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), timeoutMs);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return await r.json();
       }
@@ -881,9 +881,54 @@
     return null;
   }
 
+  async function fetchFinMindStockBars(code, daysAgo = 200, timeoutMs = 8000) {
+    try {
+      const startDate = getPastDateStr(daysAgo);
+      const fmUrl = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(code) + '&start_date=' + startDate;
+      const res = await fetchWithTimeout(fmUrl, timeoutMs);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+      const bars = json.data.filter(r => Number(r.close) > 0).map(r => ({
+        date: r.date,
+        open: Number(r.open) || Number(r.close),
+        high: Number(r.max) || Number(r.close),
+        low: Number(r.min) || Number(r.close),
+        close: Number(r.close),
+        volume: Number(r.Trading_Volume) || 0,
+        money: Number(r.Trading_money) || 0
+      }));
+      return bars.length > 0 ? { symbol: code, meta: {}, bars } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function fetchFinMindUsdTwdBars(daysAgo = 180) {
+    try {
+      const startDate = getPastDateStr(daysAgo);
+      const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanExchangeRate&data_id=USD&start_date=' + startDate;
+      const res = await fetchWithTimeout(url, 8000);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+      const byDate = {};
+      json.data.forEach(r => {
+        const sb = Number(r.spot_buy) || 0, ss = Number(r.spot_sell) || 0;
+        const cb = Number(r.cash_buy) || 0, cs = Number(r.cash_sell) || 0;
+        const mid = (sb > 0 && ss > 0) ? (sb + ss) / 2 : ((cb > 0 && cs > 0) ? (cb + cs) / 2 : 0);
+        if (r.date && mid > 0) byDate[r.date] = mid;
+      });
+      const bars = Object.keys(byDate).sort().map(d => ({ date: d, close: byDate[d] }));
+      return bars.length >= 10 ? { symbol: 'USD/TWD', bars } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function fetchYahooChart(symbol, range = '6mo', interval = '1d') {
     const targetUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) + '?range=' + range + '&interval=' + interval;
-    const json = await fetchJsonViaProxy(targetUrl, 7500);
+    const json = await fetchJsonViaProxy(targetUrl, 7000);
     const res = json && json.chart && json.chart.result && json.chart.result[0];
     if (!res) return null;
     const ts = res.timestamp || [];
@@ -907,26 +952,13 @@
 
   async function fetchSingleStockHistory(rawCode) {
     const code = String(rawCode || '').replace(/\.TWO?$/i, '').trim().toUpperCase();
+    // Direct native-CORS FinMind primary (instant & works on file:// and https://)
+    const fm = await fetchFinMindStockBars(code, 200, 7500);
+    if (fm && fm.bars.length >= 5) return fm;
+    // Yahoo Finance fallback via proxy
     for (const sym of [code + '.TW', code + '.TWO']) {
       const y = await fetchYahooChart(sym, '6mo', '1d');
       if (y && y.bars.length >= 5) return y;
-    }
-    const start200 = getPastDateStr(200);
-    const fmUrl = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(code) + '&start_date=' + start200;
-    const res = await fetchWithTimeout(fmUrl, 7500);
-    if (res.ok) {
-      const json = await res.json();
-      if (json && Array.isArray(json.data) && json.data.length >= 5) {
-        const bars = json.data.filter(r => Number(r.close) > 0).map(r => ({
-          date: r.date,
-          open: Number(r.open) || Number(r.close),
-          high: Number(r.max) || Number(r.close),
-          low: Number(r.min) || Number(r.close),
-          close: Number(r.close),
-          volume: Number(r.Trading_Volume) || 0
-        }));
-        if (bars.length > 0) return { symbol: code, meta: {}, bars };
-      }
     }
     throw new Error('No history found for ' + code);
   }
@@ -1150,38 +1182,54 @@
   }
 
   async function fetchTwseMarketTurnover() {
+    const url = 'https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json';
+    let json = null;
     try {
-      const json = await fetchJsonViaProxy('https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json', 6500);
-      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
-      const rows = json.data.map(r => {
-        const amtRaw = parseFloat(String(r[2] || '').replace(/,/g, ''));
-        return { date: String(r[0] || ''), amtBillion: Number.isFinite(amtRaw) ? amtRaw / 1e8 : 0 };
-      }).filter(r => r.amtBillion > 100);
-      if (rows.length === 0) return null;
-      const last = rows[rows.length - 1];
-      const slice = rows.slice(-Math.min(20, rows.length));
-      const ma20 = slice.reduce((a, b) => a + b.amtBillion, 0) / slice.length;
-      return { date: last.date, cur: Math.round(last.amtBillion), ma20: Math.round(ma20) };
-    } catch (e) {
-      return null;
-    }
+      const r = await fetchWithTimeout(url, 6500);
+      if (r.ok) json = await r.json();
+    } catch (e) {}
+    if (!json) json = await fetchJsonViaProxy(url, 6500);
+    if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+    const rows = json.data.map(r => {
+      const amtRaw = parseFloat(String(r[2] || '').replace(/,/g, ''));
+      return { date: String(r[0] || ''), amtBillion: Number.isFinite(amtRaw) ? amtRaw / 1e8 : 0 };
+    }).filter(r => r.amtBillion > 100);
+    if (rows.length === 0) return null;
+    const last = rows[rows.length - 1];
+    const slice = rows.slice(-Math.min(20, rows.length));
+    const ma20 = slice.reduce((a, b) => a + b.amtBillion, 0) / slice.length;
+    return { date: last.date, cur: Math.round(last.amtBillion), ma20: Math.round(ma20) };
   }
 
   async function fetchLiveMacroData() {
     const status = document.getElementById('macroSyncStatus');
     const btn = document.getElementById('btnFetchMacro');
     if (btn) btn.disabled = true;
-    if (status) { status.textContent = '⏳ 正在連線抓取匯率、加權指數與成交金額...'; status.style.color = 'var(--primary)'; }
+    if (status) { status.textContent = '⏳ 正在直連 FinMind / TWSE 抓取匯率、加權指數與成交金額...'; status.style.color = 'var(--primary)'; }
 
-    const [fxRes, twRes, volRes] = await Promise.allSettled([
-      fetchYahooChart('TWD=X', '6mo', '1d'),
-      fetchYahooChart('^TWII', '6mo', '1d'),
+    // Direct native-CORS APIs first (works reliably on file://, Mac .app, and GitHub Pages)
+    const [fxFmRes, twFmRes, volTwseRes] = await Promise.allSettled([
+      fetchFinMindUsdTwdBars(160),
+      fetchFinMindStockBars('TAIEX', 160, 8000),
       fetchTwseMarketTurnover()
     ]);
 
+    let fxData = (fxFmRes.status === 'fulfilled' && fxFmRes.value && fxFmRes.value.bars.length >= 10) ? fxFmRes.value : null;
+    let twData = (twFmRes.status === 'fulfilled' && twFmRes.value && twFmRes.value.bars.length >= 20) ? twFmRes.value : null;
+
+    // Fallback to Yahoo via proxy only if direct FinMind failed
+    if (!fxData || !twData) {
+      const [fxY, twY] = await Promise.allSettled([
+        !fxData ? fetchYahooChart('TWD=X', '6mo', '1d') : Promise.resolve(null),
+        !twData ? fetchYahooChart('^TWII', '6mo', '1d') : Promise.resolve(null)
+      ]);
+      if (!fxData && fxY.status === 'fulfilled' && fxY.value && fxY.value.bars.length >= 10) fxData = fxY.value;
+      if (!twData && twY.status === 'fulfilled' && twY.value && twY.value.bars.length >= 20) twData = twY.value;
+    }
+
     let updated = 0;
-    if (fxRes.status === 'fulfilled' && fxRes.value && fxRes.value.bars.length >= 20) {
-      const bars = fxRes.value.bars;
+    if (fxData) {
+      const bars = fxData.bars;
       const cur = bars[bars.length - 1].close;
       const ma20 = calcSimpleMA(bars, 20);
       const ma60 = calcSimpleMA(bars, 60);
@@ -1191,9 +1239,24 @@
       document.getElementById('fxDateBadge').textContent = '基準日: ' + bars[bars.length - 1].date;
       document.getElementById('scoreFx').value = (cur < ma20 && cur < ma60) ? '2' : ((cur > ma20 && cur > ma60) ? '0' : '1');
       updated++;
+    } else {
+      // Last-resort spot rate from open.er-api.com (native CORS)
+      try {
+        const r = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 5000);
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.rates && j.rates.TWD > 0) {
+            document.getElementById('fxCur').value = Number(j.rates.TWD).toFixed(2);
+            document.getElementById('fxDateBadge').textContent = '即時匯率';
+            updated++;
+          }
+        }
+      } catch (e) {}
     }
-    if (twRes.status === 'fulfilled' && twRes.value && twRes.value.bars.length >= 20) {
-      const bars = twRes.value.bars;
+
+    let volUpdated = false;
+    if (twData) {
+      const bars = twData.bars;
       const cur = bars[bars.length - 1].close;
       const ma20 = calcSimpleMA(bars, 20);
       const ma60 = calcSimpleMA(bars, 60);
@@ -1205,9 +1268,25 @@
       document.getElementById('twiiDateBadge').textContent = '基準日: ' + bars[bars.length - 1].date;
       document.getElementById('scoreTwii').value = (cur >= ma20 && cur >= ma60) ? '2' : ((cur < ma20 && cur < ma60) ? '0' : '1');
       updated++;
+
+      // Use TAIEX Trading_money (億元) directly from FinMind if present
+      const moneyBars = bars.filter(b => b.money && b.money > 1e10);
+      if (moneyBars.length >= 5) {
+        const lastAmt = Math.round(moneyBars[moneyBars.length - 1].money / 1e8);
+        const slice20 = moneyBars.slice(-Math.min(20, moneyBars.length));
+        const ma20Amt = Math.round(slice20.reduce((a, b) => a + b.money / 1e8, 0) / slice20.length);
+        document.getElementById('volCur').value = lastAmt;
+        document.getElementById('volMa20').value = ma20Amt;
+        const badge = document.getElementById('volDateBadge');
+        if (badge) badge.textContent = '基準日: ' + moneyBars[moneyBars.length - 1].date;
+        const ratio = ma20Amt > 0 ? lastAmt / ma20Amt : 1;
+        document.getElementById('scoreVol').value = (ratio >= 1.0 && ratio <= 1.65) ? '2' : ((ratio < 0.7 || ratio > 1.8) ? '0' : '1');
+        volUpdated = true;
+      }
     }
-    if (volRes.status === 'fulfilled' && volRes.value) {
-      const v = volRes.value;
+
+    if (!volUpdated && volTwseRes.status === 'fulfilled' && volTwseRes.value) {
+      const v = volTwseRes.value;
       document.getElementById('volCur').value = v.cur;
       document.getElementById('volMa20').value = v.ma20;
       const badge = document.getElementById('volDateBadge');
@@ -1223,7 +1302,7 @@
         status.textContent = '✅ 已即時更新（' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '）';
         status.style.color = 'var(--emerald)';
       } else {
-        status.textContent = '⚠️ 目前為離線或代理忙碌，已使用基準數據（可手動微調）';
+        status.textContent = '⚠️ 目前為離線狀態，已使用基準數據（可手動微調）';
         status.style.color = 'var(--amber)';
       }
     }
@@ -1445,6 +1524,33 @@
     realDcaFetching[code] = true;
 
     try {
+      // Direct native-CORS FinMind 10-year daily -> split-adjusted monthly first
+      const start10y = getPastDateStr(3650);
+      const fmUrl = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(code) + '&start_date=' + start10y;
+      try {
+        const fmRes = await fetchWithTimeout(fmUrl, 9000);
+        if (fmRes.ok) {
+          const fmJson = await fmRes.json();
+          if (fmJson && Array.isArray(fmJson.data)) {
+            const daily = fmJson.data.filter(r => Number(r.close) > 0).map(r => ({ date: r.date, price: Number(r.close) }));
+            for (let i = 1; i < daily.length; i++) {
+              const ratio = daily[i].price / daily[i - 1].price;
+              if (ratio > 0 && ratio < 0.55) {
+                for (let j = 0; j < i; j++) daily[j].price *= ratio;
+              }
+            }
+            const byMonth = {};
+            daily.forEach(d => { byMonth[d.date.slice(0, 7)] = d.price; });
+            const monthly = Object.keys(byMonth).sort().map(ym => ({ date: ym, price: byMonth[ym] }));
+            if (monthly.length >= 12) {
+              realDcaCache[code] = monthly;
+              return monthly;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Yahoo Finance fallback via proxy
       const sym = code + '.TW';
       const targetUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) + '?range=15y&interval=1mo';
       const json = await fetchJsonViaProxy(targetUrl, 8500);
@@ -1461,29 +1567,6 @@
         if (monthly.length >= 12) {
           realDcaCache[code] = monthly;
           return monthly;
-        }
-      }
-
-      const start10y = getPastDateStr(3650);
-      const fmUrl = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(code) + '&start_date=' + start10y;
-      const fmRes = await fetchWithTimeout(fmUrl, 8500);
-      if (fmRes.ok) {
-        const fmJson = await fmRes.json();
-        if (fmJson && Array.isArray(fmJson.data)) {
-          const daily = fmJson.data.filter(r => Number(r.close) > 0).map(r => ({ date: r.date, price: Number(r.close) }));
-          for (let i = 1; i < daily.length; i++) {
-            const ratio = daily[i].price / daily[i - 1].price;
-            if (ratio > 0 && ratio < 0.55) {
-              for (let j = 0; j < i; j++) daily[j].price *= ratio;
-            }
-          }
-          const byMonth = {};
-          daily.forEach(d => { byMonth[d.date.slice(0, 7)] = d.price; });
-          const monthly = Object.keys(byMonth).sort().map(ym => ({ date: ym, price: byMonth[ym] }));
-          if (monthly.length >= 12) {
-            realDcaCache[code] = monthly;
-            return monthly;
-          }
         }
       }
     } finally {
