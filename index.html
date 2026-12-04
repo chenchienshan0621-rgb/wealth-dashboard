@@ -574,7 +574,7 @@
         <div class="sub-box">
           <strong>步驟二：標的體質與淨值估值檢核</strong>
           <div class="context-strip" id="chkNavSync">⏳ 同步分頁 7 淨值組成診斷...</div>
-          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>若是 ETF／基金，已於第 7 分頁確認折溢價率未超過 +1.0%，且平準金配息結構健康。</span></label>
+          <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>若是 ETF／基金，已於第 7 分頁確認 Beta 波動風險符合承受度，且配息結構健康。</span></label>
           <label class="check-item"><input type="checkbox" onchange="updateChecklist()"><span>若是個股，已確認營收獲利與毛利率無結構性衰退，且非單純消息面拉抬。</span></label>
         </div>
         <div class="sub-box">
@@ -669,10 +669,11 @@
               <button class="btn btn-primary btn-sm" onclick="lookupFundOrEtf()">🔍 查詢</button>
             </div>
           </div>
-          <div class="grid-3" style="margin-bottom:12px;">
+          <div class="grid-4" style="margin-bottom:12px;">
             <div><label>目前市價（元）</label><input type="number" id="navMarketPrice" value="30.18" step="0.01" min="0" oninput="updateTabNAV()"></div>
             <div><label>預估年配息（元）</label><input type="number" id="navEstDiv" value="4.19" step="0.01" min="0" oninput="updateTabNAV()"></div>
             <div><label>總市值 / 規模（億元）</label><input type="number" id="navAum" value="620.0" step="1" min="0" oninput="updateTabNAV()"></div>
+            <div><label>Beta 值 (β vs 大盤)</label><input type="number" id="navBeta" value="0.78" step="0.01" min="-5" max="5" placeholder="自動計算" oninput="updateTabNAV()"></div>
           </div>
           <div class="grid-2-tight" style="margin-bottom:12px;">
             <div>
@@ -704,7 +705,7 @@
 
         <div class="card">
           <h2>淨值結構診斷與配息續航力評估</h2>
-          <p class="card-desc">檢視「面額・收益平準金・資本損益平準金」黃金三角結構，避開破發縮水與高溢價風險。</p>
+          <p class="card-desc">檢視「面額・收益平準金・資本損益平準金」黃金三角結構與相對大盤 Beta 波動風險。</p>
           <div class="sub-box">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
               <span>淨值三大組成結構比例條</span>
@@ -718,7 +719,7 @@
             <div id="navLegendText" style="font-size:12px; color:var(--text-muted); line-height:1.6;">-</div>
           </div>
           <div class="grid-2-tight" style="margin-bottom:12px;">
-            <div class="kpi-box"><div class="kpi-label">單位淨值 / 折溢價檢核</div><div class="kpi-val" id="kpiNavVal">$30.18</div><div id="kpiNavPremBadge"></div></div>
+            <div class="kpi-box"><div class="kpi-label">單位淨值 / Beta (β) 波動檢核</div><div class="kpi-val" id="kpiNavVal">$30.18</div><div id="kpiNavBetaBadge"></div></div>
             <div class="kpi-box"><div class="kpi-label">可分配資源合計 (②+③)</div><div class="kpi-val pos" id="kpiNavPool">$15.18</div><div class="kpi-sub" id="kpiNavPoolRatio">佔淨值 50.3%</div></div>
             <div class="kpi-box"><div class="kpi-label">平準金可支應年數</div><div class="kpi-val" id="kpiNavYears">3.62 年</div><div class="kpi-sub" id="kpiNavYield">殖利率 13.88%</div></div>
             <div class="kpi-box"><div class="kpi-label" id="kpiNavTaxFreeLabel">收益平準金佔比 (節稅)</div><div class="kpi-val" id="kpiNavTaxFree">7.6%</div><div class="kpi-sub" id="kpiNavTaxFreeSub">佔可分配資源比例</div></div>
@@ -765,7 +766,8 @@
             <option value="yield_desc">排序：預估殖利率 高→低</option>
             <option value="aum_desc">排序：總市值規模 高→低</option>
             <option value="poolRatio_desc">排序：可分配佔比 高→低</option>
-            <option value="prem_asc">排序：折溢價 低→高（找折價）</option>
+            <option value="beta_asc">排序：Beta 值 低→高（低波動）</option>
+            <option value="beta_desc">排序：Beta 值 高→低（高彈性）</option>
           </select>
         </div>
         <div id="navAvgBenchmarkBanner" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#1e40af; margin-bottom:12px; line-height:1.55;"></div>
@@ -777,7 +779,7 @@
                 <th style="text-align:center;">配息頻率 / 月份</th>
                 <th>總市值 (規模)</th>
                 <th>市價 / 淨值</th>
-                <th>折溢價</th>
+                <th>Beta 值 (β)</th>
                 <th>① 面額</th>
                 <th>② 收益平準金</th>
                 <th>③ 資本損益平準金</th>
@@ -1281,6 +1283,7 @@
 
     let volUpdated = false;
     if (twData) {
+      taiexBarsCache = { ts: Date.now(), bars: twData.bars };
       const bars = twData.bars;
       const cur = bars[bars.length - 1].close;
       const ma20 = calcSimpleMA(bars, 20);
@@ -2265,7 +2268,76 @@
     updateTabNAV();
   }
 
-  function fillNavFormFields(name, par, inc, cap, mkt, div, aum = 0, freq = '', months = '') {
+  let taiexBarsCache = { ts: 0, bars: null };
+  async function getCachedTaiexBars() {
+    if (taiexBarsCache.bars && taiexBarsCache.bars.length >= 20 && (Date.now() - taiexBarsCache.ts) < 600000) {
+      return taiexBarsCache.bars;
+    }
+    const fm = await fetchFinMindStockBars('TAIEX', 210, 8000);
+    if (fm && fm.bars.length >= 20) {
+      taiexBarsCache = { ts: Date.now(), bars: fm.bars };
+      return fm.bars;
+    }
+    const y = await fetchYahooChart('^TWII', '6mo', '1d');
+    if (y && y.bars.length >= 20) {
+      taiexBarsCache = { ts: Date.now(), bars: y.bars };
+      return y.bars;
+    }
+    return taiexBarsCache.bars || null;
+  }
+
+  function calcBetaVsMarket(assetBars, marketBars) {
+    if (!Array.isArray(assetBars) || !Array.isArray(marketBars) || assetBars.length < 15 || marketBars.length < 15) return null;
+    const mMap = {};
+    for (let i = 0; i < marketBars.length; i++) {
+      if (marketBars[i].date && marketBars[i].close > 0) mMap[marketBars[i].date] = marketBars[i].close;
+    }
+    const aligned = [];
+    for (let i = 0; i < assetBars.length; i++) {
+      const d = assetBars[i].date;
+      if (d && assetBars[i].close > 0 && mMap[d] > 0) {
+        aligned.push({ a: assetBars[i].close, m: mMap[d] });
+      }
+    }
+    if (aligned.length < 15) return null;
+    const rA = [], rM = [];
+    for (let i = 1; i < aligned.length; i++) {
+      const ra = (aligned[i].a - aligned[i - 1].a) / aligned[i - 1].a;
+      const rm = (aligned[i].m - aligned[i - 1].m) / aligned[i - 1].m;
+      if (Number.isFinite(ra) && Number.isFinite(rm) && Math.abs(ra) < 0.35 && Math.abs(rm) < 0.25) {
+        rA.push(ra);
+        rM.push(rm);
+      }
+    }
+    if (rA.length < 12) return null;
+    const n = rA.length;
+    const meanA = rA.reduce((s, v) => s + v, 0) / n;
+    const meanM = rM.reduce((s, v) => s + v, 0) / n;
+    let cov = 0, varM = 0;
+    for (let i = 0; i < n; i++) {
+      const da = rA[i] - meanA;
+      const dm = rM[i] - meanM;
+      cov += da * dm;
+      varM += dm * dm;
+    }
+    if (varM <= 1e-12) return null;
+    return +(cov / varM).toFixed(2);
+  }
+
+  function formatBetaBadge(betaVal, inline = false) {
+    if (betaVal == null || !Number.isFinite(betaVal)) {
+      return inline ? '<span class="badge badge-slate">尚無 Beta 數據</span>' : '<span style="color:#94a3b8;">-</span>';
+    }
+    let cls = 'badge-blue', tag = '貼近大盤', color = '#2563eb';
+    if (betaVal < 0.70) { cls = 'badge-green'; tag = '低波動防禦'; color = 'var(--emerald)'; }
+    else if (betaVal > 1.05) { cls = 'badge-amber'; tag = '高波動積極'; color = 'var(--amber)'; }
+    if (inline) {
+      return '<span class="badge ' + cls + '">β ' + betaVal.toFixed(2) + '（' + tag + '）</span>';
+    }
+    return '<strong style="color:' + color + ';">' + betaVal.toFixed(2) + '</strong><br><span style="font-size:10.5px; color:' + color + '; font-weight:700;">' + tag + '</span>';
+  }
+
+  function fillNavFormFields(name, par, inc, cap, mkt, div, aum = 0, freq = '', months = '', beta = null) {
     const finalAum = (aum && aum > 0) ? aum : inferDefaultAum(name);
     const sched = (freq && months) ? { freq, months } : inferDefaultSchedule(name, div);
     document.getElementById('navTicker').value = name;
@@ -2275,13 +2347,15 @@
     document.getElementById('navMarketPrice').value = mkt.toFixed(2);
     document.getElementById('navEstDiv').value = div.toFixed(2);
     document.getElementById('navAum').value = finalAum > 0 ? finalAum.toFixed(1) : '0';
+    const betaEl = document.getElementById('navBeta');
+    if (betaEl) betaEl.value = (beta != null && Number.isFinite(beta)) ? beta.toFixed(2) : '';
     document.getElementById('navDivFreq').value = sched.freq;
     document.getElementById('navDivMonths').value = sched.months;
     document.getElementById('navKnownTotal').value = '';
   }
 
-  function setNavPreset(name, par, inc, cap, mkt, div, aum = 0, freq = '', months = '') {
-    fillNavFormFields(name, par, inc, cap, mkt, div, aum, freq, months);
+  function setNavPreset(name, par, inc, cap, mkt, div, aum = 0, freq = '', months = '', beta = null) {
+    fillNavFormFields(name, par, inc, cap, mkt, div, aum, freq, months, beta);
     updateTabNAV();
   }
 
@@ -2498,23 +2572,26 @@
     let months = meta ? meta.months : '3、6、9、12月';
     let fullName = meta ? meta.name : (SECURITY_NAME_CACHE[code] ? (code + ' ' + SECURITY_NAME_CACHE[code]) : code);
 
-    setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months);
+    let beta = (meta && Number.isFinite(meta.beta)) ? meta.beta : null;
+    setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months, beta);
     navLookupBusy = true;
     btn.disabled = true;
-    msg.textContent = '⏳ 正在連線查詢 ' + code + ' 名稱、最新市價、總市值與除息月份頻率...';
+    msg.textContent = '⏳ 正在連線查詢 ' + code + ' 名稱、最新市價、總市值、Beta 值與除息月份頻率...';
     msg.style.color = 'var(--primary)';
 
     try {
-      const [nameRes, histRes, twseMap, annDiv, shareRes] = await Promise.allSettled([
+      const [nameRes, histRes, twseMap, annDiv, shareRes, taiexRes] = await Promise.allSettled([
         fetchTaiwanSecurityName(code),
         fetchSingleStockHistory(code),
         fetchAllTwseEtfsMap(false),
         fetchFinMindAnnualDividend(code),
-        fetchFinMindIssuedShares(code)
+        fetchFinMindIssuedShares(code),
+        getCachedTaiexBars()
       ]);
 
       const etfRt = (twseMap.status === 'fulfilled' && twseMap.value) ? twseMap.value[code] : null;
       const shareInfo = (shareRes.status === 'fulfilled' && shareRes.value) ? shareRes.value : null;
+      const taiexBars = (taiexRes.status === 'fulfilled' && taiexRes.value) ? taiexRes.value : null;
       let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
       if (shareInfo && shareInfo.name && !resolvedCn) resolvedCn = shareInfo.name;
       if (etfRt && etfRt.name) resolvedCn = etfRt.name;
@@ -2524,6 +2601,8 @@
       if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
         const lastBar = histRes.value.bars[histRes.value.bars.length - 1];
         mkt = lastBar.close; dateLabel = lastBar.date; gotLivePrice = true;
+        const calcB = calcBetaVsMarket(histRes.value.bars, taiexBars);
+        if (calcB != null) beta = calcB;
       }
       if (etfRt) {
         if (etfRt.mkt) { mkt = etfRt.mkt; gotLivePrice = true; }
@@ -2549,10 +2628,11 @@
         else divNote = '年配息 $' + div.toFixed(2);
       }
 
-      setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months);
+      setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months, beta);
       if (gotLivePrice || gotLiveNav) {
         const aumNote = aum > 0 ? '、總市值 $' + fmtDec(aum, 1) + ' 億' : '';
-        msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + aumNote + '、' + freq + ' (' + months + ')、' + divNote + (dateLabel ? ' (' + dateLabel + ')' : '');
+        const betaNote = (beta != null && Number.isFinite(beta)) ? '、β ' + beta.toFixed(2) : '';
+        msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + aumNote + betaNote + '、' + freq + ' (' + months + ')、' + divNote + (dateLabel ? ' (' + dateLabel + ')' : '');
         msg.style.color = 'var(--emerald)';
       } else {
         msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（' + freq + '・' + months + '）。';
@@ -2669,6 +2749,8 @@
     const mkt = Math.max(0, parseNum('navMarketPrice', 0));
     const div = Math.max(0, parseNum('navEstDiv', 0));
     const aum = Math.max(0, parseNum('navAum', 0));
+    const betaRaw = document.getElementById('navBeta') ? document.getElementById('navBeta').value.trim() : '';
+    const beta = (betaRaw !== '' && Number.isFinite(parseFloat(betaRaw))) ? parseFloat(betaRaw) : null;
     const freq = document.getElementById('navDivFreq').value || '季配';
     const months = document.getElementById('navDivMonths').value.trim();
 
@@ -2678,12 +2760,9 @@
     document.getElementById('navTotalDisp').textContent = '合計淨值：$' + fmtDec(m.totalNav, 2) + aumDisp;
     document.getElementById('kpiNavVal').textContent = '$' + fmtDec(m.totalNav, 2);
 
-    const premEl = document.getElementById('kpiNavPremBadge');
-    let premText = '0.00%';
-    if (mkt <= 0 || Math.abs(m.premPct) < 0.02) { premEl.innerHTML = '<span class="badge badge-green">貼近淨值 (0.00%)</span>'; premText = '貼近淨值'; }
-    else if (m.premPct > 1.0) { premEl.innerHTML = '<span class="badge badge-red">⚠️ 溢價 +' + m.premPct.toFixed(2) + '% (勿追高)</span>'; premText = '溢價 +' + m.premPct.toFixed(2) + '%'; }
-    else if (m.premPct < -0.5) { premEl.innerHTML = '<span class="badge badge-green">🟢 折價 ' + m.premPct.toFixed(2) + '% (低於淨值)</span>'; premText = '折價 ' + m.premPct.toFixed(2) + '%'; }
-    else { premEl.innerHTML = '<span class="badge badge-green">合理 (' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%)</span>'; premText = (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%'; }
+    const betaBadgeEl = document.getElementById('kpiNavBetaBadge');
+    if (betaBadgeEl) betaBadgeEl.innerHTML = formatBetaBadge(beta, true);
+    const betaText = (beta != null && Number.isFinite(beta)) ? ('β ' + beta.toFixed(2)) : 'β 待更新';
 
     document.getElementById('kpiNavPool').textContent = '$' + fmtDec(m.pool, 2);
     document.getElementById('kpiNavPoolRatio').textContent = m.isCoveredCall ? '掩護性買權（配息主源為權利金）' : ('佔淨值 ' + m.poolRatio.toFixed(1) + '%');
@@ -2722,7 +2801,7 @@
     vTitle.textContent = m.statusShort;
     document.getElementById('navVerdictDesc').textContent = m.statusDesc;
 
-    latestNavSummary = escapeHtml(curTickerRaw || '未指定') + '｜折溢價 ' + escapeHtml(premText) + '｜' + escapeHtml(m.statusShort);
+    latestNavSummary = escapeHtml(curTickerRaw || '未指定') + '｜' + escapeHtml(betaText) + '｜' + escapeHtml(m.statusShort);
     syncChecklistContext();
 
     if (syncStorage) {
@@ -2734,11 +2813,12 @@
         const mCode = item.ticker.match(/^(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
         const sameCode = curCode && mCode && mCode[1].toUpperCase() === curCode;
         if (item.ticker === curTickerRaw || sameCode) {
+          const itemBeta = Number.isFinite(item.beta) ? item.beta : null;
           if (item.par !== par || item.inc !== inc || item.cap !== cap || item.mkt !== mkt || item.div !== div ||
-              (item.aum || 0) !== aum || (item.freq || '') !== freq || (item.months || '') !== months) {
+              (item.aum || 0) !== aum || itemBeta !== beta || (item.freq || '') !== freq || (item.months || '') !== months) {
             item.ticker = enrichTickerLabel(curTickerRaw);
             item.par = par; item.inc = inc; item.cap = cap; item.mkt = mkt; item.div = div;
-            item.aum = aum; item.freq = freq; item.months = months;
+            item.aum = aum; item.beta = beta; item.freq = freq; item.months = months;
             changedExisting = true;
           }
         }
@@ -2756,6 +2836,8 @@
     const mkt = Math.max(0, parseNum('navMarketPrice', 0));
     const div = Math.max(0, parseNum('navEstDiv', 0));
     const aum = Math.max(0, parseNum('navAum', 0)) || inferDefaultAum(ticker);
+    const betaRaw = document.getElementById('navBeta') ? document.getElementById('navBeta').value.trim() : '';
+    const beta = (betaRaw !== '' && Number.isFinite(parseFloat(betaRaw))) ? parseFloat(betaRaw) : null;
     const freq = document.getElementById('navDivFreq').value || '季配';
     const months = document.getElementById('navDivMonths').value.trim();
 
@@ -2769,7 +2851,7 @@
       }
       return true;
     });
-    list.unshift({ ticker, par, inc, cap, mkt, div, aum, freq, months });
+    list.unshift({ ticker, par, inc, cap, mkt, div, aum, beta, freq, months });
     safeStorage.setItem('wealth_nav_records', JSON.stringify(list.slice(0, 80)));
     renderNavRecords();
     showToast('✅ 已加入比較表：' + ticker);
@@ -2798,7 +2880,7 @@
   function loadNavRecordToForm(idx) {
     const item = getNavRecords()[idx];
     if (!item) return;
-    setNavPreset(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0, item.freq || '', item.months || '');
+    setNavPreset(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0, item.freq || '', item.months || '', Number.isFinite(item.beta) ? item.beta : null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2845,15 +2927,16 @@
     const divPayers = enriched.filter(x => x.m.yld > 0);
     const avgYield = divPayers.length > 0 ? divPayers.reduce((a, b) => a + b.m.yld, 0) / divPayers.length : 0;
 
-    const headers = ['基金/ETF名稱', '配息頻率', '除息月份', '總市值(億元)', '市價', '單位淨值', '折溢價(%)', '基本面額', '收益平準金', '資本損益平準金', '可分配佔比(%)', '年配息', '預估殖利率(%)', '原始支應年數', '基準化支應年數', '配息結構判定'];
+    const headers = ['基金/ETF名稱', '配息頻率', '除息月份', '總市值(億元)', '市價', '單位淨值', 'Beta值(β)', '基本面額', '收益平準金', '資本損益平準金', '可分配佔比(%)', '年配息', '預估殖利率(%)', '原始支應年數', '基準化支應年數', '配息結構判定'];
     const rows = [headers.join(',')];
     enriched.forEach(x => {
       const stdYrs = (!x.m.isCoveredCall && avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))).toFixed(2) : (x.m.isCoveredCall ? '動態權利金' : '-');
       const origYrs = x.m.isCoveredCall ? '動態權利金' : (isFinite(x.m.years) ? x.m.years.toFixed(2) : '累積');
+      const betaStr = Number.isFinite(x.it.beta) ? x.it.beta.toFixed(2) : '-';
       const cols = [
         csvCell(x.it.ticker), csvCell(x.it.freq || ''), csvCell(x.it.months || ''),
         (x.it.aum || 0).toFixed(1), x.it.mkt.toFixed(2), x.m.totalNav.toFixed(2),
-        x.m.premPct.toFixed(2), x.it.par.toFixed(2), x.it.inc.toFixed(2), x.it.cap.toFixed(2),
+        betaStr, x.it.par.toFixed(2), x.it.inc.toFixed(2), x.it.cap.toFixed(2),
         x.m.poolRatio.toFixed(1), x.it.div.toFixed(3), x.m.yld.toFixed(2),
         origYrs, stdYrs, csvCell(x.m.statusShort)
       ];
@@ -2909,6 +2992,8 @@
     const divPayers = enriched.filter(x => x.m.yld > 0);
     const avgYield = divPayers.length > 0 ? divPayers.reduce((a, x) => a + x.m.yld, 0) / divPayers.length : 0;
     const totalAumSum = enriched.reduce((a, x) => a + x.aum, 0);
+    const betaItems = enriched.filter(x => Number.isFinite(x.it.beta));
+    const avgBeta = betaItems.length > 0 ? betaItems.reduce((a, x) => a + x.it.beta, 0) / betaItems.length : null;
 
     const coveredMonths = new Set();
     divPayers.forEach(x => {
@@ -2940,6 +3025,7 @@
         banner.style.display = 'block';
         banner.innerHTML = '📊 <strong>全表基準平均殖利率：' + avgYield.toFixed(2) + '%</strong>（共 ' + divPayers.length + ' 檔配息 / 總計 ' + enriched.length + ' 檔）' +
           (totalAumSum > 0 ? ' ｜ 合計總市值：<strong>$' + fmtDec(totalAumSum, 1) + ' 億元</strong>' : '') +
+          (avgBeta != null ? ' ｜ 平均 Beta：<strong>' + avgBeta.toFixed(2) + '</strong>' : '') +
           (topItem ? ' ｜ 水庫厚度第 1 名：<strong>' + escapeHtml(topItem.it.ticker) + '</strong>（按均殖利率可支應 <strong>' + topItem.stdYears.toFixed(2) + ' 年</strong>）' : '') +
           monthCoverageHtml;
       } else banner.style.display = 'none';
@@ -2951,11 +3037,12 @@
       return true;
     });
 
-    if (sortBy === 'stdYears_desc') visible.sort((a, b) => (isFinite(b.stdYears) ? b.stdYears : -1) - (isFinite(a.stdYears) ? a.stdYears : -1));
+    if (sortBy === 'stdYears_desc') visible.sort((a, b) => (Number.isFinite(b.stdYears) ? b.stdYears : -1) - (Number.isFinite(a.stdYears) ? a.stdYears : -1));
     else if (sortBy === 'yield_desc') visible.sort((a, b) => b.m.yld - a.m.yld);
     else if (sortBy === 'aum_desc') visible.sort((a, b) => b.aum - a.aum);
     else if (sortBy === 'poolRatio_desc') visible.sort((a, b) => b.m.poolRatio - a.m.poolRatio);
-    else if (sortBy === 'prem_asc') visible.sort((a, b) => a.m.premPct - b.m.premPct);
+    else if (sortBy === 'beta_asc') visible.sort((a, b) => (Number.isFinite(a.it.beta) ? a.it.beta : 99) - (Number.isFinite(b.it.beta) ? b.it.beta : 99));
+    else if (sortBy === 'beta_desc') visible.sort((a, b) => (Number.isFinite(b.it.beta) ? b.it.beta : -99) - (Number.isFinite(a.it.beta) ? a.it.beta : -99));
 
     if (tbody) {
       if (visible.length === 0) {
@@ -2964,7 +3051,6 @@
         tbody.innerHTML = visible.map(x => {
           const it = x.it, m = x.m, i = x.origIdx;
           const badgeCls = m.statusLevel === 'purple' ? 'badge-purple' : (m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red'));
-          const premCls = m.premPct > 1.0 ? 'neg' : (m.premPct < -0.5 ? 'pos' : '');
           const yieldDiffHtml = (m.yld > 0 && avgYield > 0)
             ? '<br><span style="font-size:11px; color:' + (x.yieldDiff >= 0 ? 'var(--emerald)' : '#64748b') + ';">較均 ' + (x.yieldDiff >= 0 ? '+' : '') + x.yieldDiff.toFixed(2) + '%</span>' : '';
 
@@ -2985,7 +3071,7 @@
             '<td style="text-align:center;">' + formatFreqBadge(it.freq, it.months) + '</td>' +
             '<td>' + formatAumBadge(x.aum) + '</td>' +
             '<td>$' + fmtDec(it.mkt, 2) + ' / <strong>$' + fmtDec(m.totalNav, 2) + '</strong></td>' +
-            '<td class="' + premCls + '">' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%</td>' +
+            '<td>' + formatBetaBadge(it.beta, false) + '</td>' +
             '<td>$' + fmtDec(it.par, 2) + '</td>' +
             '<td class="pos">$' + fmtDec(it.inc, 2) + '</td>' +
             '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</td>' +
@@ -3020,7 +3106,10 @@
     const curCode = curCodeMatch ? curCodeMatch[1].toUpperCase() : null;
 
     try {
-      const twseEtfMap = await fetchAllTwseEtfsMap(true);
+      const [twseEtfMap, taiexBars] = await Promise.all([
+        fetchAllTwseEtfsMap(true),
+        getCachedTaiexBars()
+      ]);
       let doneCount = 0;
       const batchSize = 4;
 
@@ -3063,6 +3152,8 @@
           if (histRes.status === 'fulfilled' && histRes.value && histRes.value.bars.length > 0) {
             item.mkt = histRes.value.bars[histRes.value.bars.length - 1].close;
             gotLivePrice = true;
+            const calcB = calcBetaVsMarket(histRes.value.bars, taiexBars);
+            if (calcB != null) item.beta = calcB;
           }
           if (etfRt) {
             if (etfRt.mkt) { item.mkt = etfRt.mkt; gotLivePrice = true; }
@@ -3081,7 +3172,7 @@
           }
 
           if (curCode && curCode === code) {
-            fillNavFormFields(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0, item.freq || '', item.months || '');
+            fillNavFormFields(item.ticker, item.par, item.inc, item.cap, item.mkt, item.div, item.aum || 0, item.freq || '', item.months || '', Number.isFinite(item.beta) ? item.beta : null);
             updateTabNAV(false);
           }
           doneCount++;
