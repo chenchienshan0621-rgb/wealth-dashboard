@@ -2145,7 +2145,7 @@
     '00982A':{ name: '00982A 主動群益台灣強棒', par: 10.00, inc: 0.25, cap: 1.75, mkt: 12.00, div: 0.72, aum: 180.0, freq: '季配', months: '2、5、8、11月' },
     '00984A':{ name: '00984A 主動安聯台灣高息', par: 10.00, inc: 0.25, cap: 1.61, mkt: 11.86, div: 1.32, aum: 165.0, freq: '季配', months: '1、4、7、10月' },
     '00985A':{ name: '00985A 主動野村台灣50', par: 10.00, inc: 0.15, cap: 1.35, mkt: 11.50, div: 0.45, aum: 95.0, freq: '半年配', months: '1、7月' },
-    '00998A':{ name: '00998A 主動復華金融股息', par: 10.00, inc: 0.25, cap: 5.84, mkt: 16.09, div: 0.83, aum: 62.4, freq: '季配', months: '3、6、9、12月' },
+    '00998A':{ name: '00998A 主動復華金融股息', par: 15.00, inc: 0.25, cap: 0.84, mkt: 16.09, div: 1.66, aum: 62.4, freq: '季配', months: '3、6、9、12月' },
     '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50, aum: 125.0, freq: '年配', months: '11月' },
     '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 14.03, mkt: 30.18, div: 4.19, aum: 620.0, freq: '季配', months: '3、6、9、12月' },
     '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 12.27, mkt: 28.72, div: 3.42, aum: 2850.0, freq: '季配', months: '3、6、9、12月' },
@@ -2198,9 +2198,9 @@
   function inferDefaultPar(codeStr, refPrice) {
     const c = String(codeStr || '').trim().toUpperCase();
     if (ETF_META_DB[c] && ETF_META_DB[c].par) return ETF_META_DB[c].par;
-    if (/^00\d{3,4}A$/.test(c)) return 10.00;
+    if (/^00\d{3,4}A$/.test(c)) return (refPrice && refPrice >= 14.5) ? 15.00 : 10.00;
     if (/^0098\d{2}$/.test(c)) return 10.00;
-    if (/^009[679]\d$/.test(c) && c !== '00965') return 10.00;
+    if (/^009[679]\d$/.test(c) && c !== '00965') return (refPrice && refPrice >= 14.5) ? 15.00 : 10.00;
     if (/^00\d{3,4}B$/.test(c)) return (refPrice && refPrice > 0 && refPrice < 22) ? 15.00 : 40.00;
     if (refPrice && refPrice > 0 && refPrice < 13.5) return 10.00;
     return 15.00;
@@ -2705,6 +2705,10 @@
               }
               if (code === '00406A' && fixedInc === 0.25) {
                 fixedInc = 0.00;
+                if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
+              }
+              if (code === '00998A' && fixedPar === 10.00) {
+                fixedPar = 15.00;
                 if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
               }
             }
