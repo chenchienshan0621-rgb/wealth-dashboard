@@ -97,6 +97,7 @@
     .badge-amber { background: var(--amber-bg); color: var(--amber); }
     .badge-red { background: var(--rose-bg); color: var(--rose); }
     .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .badge-purple { background: #f3e8ff; color: #7e22ce; }
     .badge-slate { background: #f1f5f9; color: #475569; }
     .bar-wrap { display: flex; height: 22px; border-radius: 999px; overflow: hidden; background: #e2e8f0; }
     .bar-wrap > div { transition: width 0.25s ease; }
@@ -706,7 +707,7 @@
             <div class="kpi-box"><div class="kpi-label">單位淨值 / 折溢價檢核</div><div class="kpi-val" id="kpiNavVal">$30.18</div><div id="kpiNavPremBadge"></div></div>
             <div class="kpi-box"><div class="kpi-label">可分配資源合計 (②+③)</div><div class="kpi-val pos" id="kpiNavPool">$15.18</div><div class="kpi-sub" id="kpiNavPoolRatio">佔淨值 50.3%</div></div>
             <div class="kpi-box"><div class="kpi-label">平準金可支應年數</div><div class="kpi-val" id="kpiNavYears">3.62 年</div><div class="kpi-sub" id="kpiNavYield">殖利率 13.88%</div></div>
-            <div class="kpi-box"><div class="kpi-label">收益平準金佔比 (節稅)</div><div class="kpi-val" id="kpiNavTaxFree">7.6%</div><div class="kpi-sub">佔可分配資源比例</div></div>
+            <div class="kpi-box"><div class="kpi-label" id="kpiNavTaxFreeLabel">收益平準金佔比 (節稅)</div><div class="kpi-val" id="kpiNavTaxFree">7.6%</div><div class="kpi-sub" id="kpiNavTaxFreeSub">佔可分配資源比例</div></div>
           </div>
           <div id="navVerdictBox" style="padding:12px 14px; border-radius:12px; background:var(--emerald-bg); border-left:5px solid var(--emerald); margin-bottom:12px;">
             <div id="navVerdictTitle" style="font-weight:800; font-size:14px; color:var(--emerald); margin-bottom:3px;">🟢 雙引擎配息充足</div>
@@ -2135,7 +2136,7 @@
   }
 
   const ETF_META_DB = {
-    '00406A':{ name: '00406A 主動中信台灣收益', par: 10.00, inc: 0.25, cap: -3.63, mkt: 6.62, div: 0.542, aum: 1735.0, freq: '月配', months: '1～12月 (每月)' },
+    '00406A':{ name: '00406A 主動中信台灣收益', par: 10.00, inc: 0.00, cap: -3.01, mkt: 6.99, div: 1.632, aum: 1876.1, freq: '月配', months: '1～12月 (每月)', payoutType: 'covered_call' },
     '00980A':{ name: '00980A 主動野村臺灣優選', par: 10.00, inc: 0.20, cap: 1.80, mkt: 12.00, div: 0.60, aum: 120.0, freq: '季配', months: '2、5、8、11月' },
     '00981A':{ name: '00981A 主動統一台股增長', par: 10.00, inc: 0.20, cap: 2.30, mkt: 12.50, div: 0.50, aum: 150.0, freq: '半年配', months: '3、9月' },
     '00982A':{ name: '00982A 主動群益台灣強棒', par: 10.00, inc: 0.25, cap: 1.75, mkt: 12.00, div: 0.72, aum: 180.0, freq: '季配', months: '2、5、8、11月' },
@@ -2415,11 +2416,22 @@
       });
       monthNums.sort((a, b) => a - b);
 
+      // Annualize for newly-listed ETFs with fewer than a full year of payouts
+      let annualizedCash = totalCash;
+      let isAnnualized = false;
+      if (finalEvents.length >= 2 && finalEvents.length < maxCount) {
+        const spanDays = (finalEvents[finalEvents.length - 1].ts - finalEvents[0].ts) / 86400000;
+        if (spanDays < 300) {
+          annualizedCash = (totalCash / finalEvents.length) * maxCount;
+          isAnnualized = true;
+        }
+      }
+
       let monthsStr = '';
       if (freq === '月配' || monthNums.length >= 10) { freq = '月配'; monthsStr = '1～12月 (每月)'; }
       else if (monthNums.length > 0) { monthsStr = monthNums.join('、') + '月'; }
 
-      return totalCash > 0 ? { totalCash: +totalCash.toFixed(3), freq, months: monthsStr } : null;
+      return annualizedCash > 0 ? { totalCash: +annualizedCash.toFixed(3), rawSum: +totalCash.toFixed(3), count: finalEvents.length, isAnnualized, freq, months: monthsStr } : null;
     } catch (e) {
       return null;
     }
@@ -2505,16 +2517,19 @@
       }
       if (!gotLiveNav && gotLivePrice) cap = +(mkt - par - inc).toFixed(2);
 
+      let divNote = '年配息 $' + div.toFixed(2);
       if (annDiv.status === 'fulfilled' && annDiv.value) {
         div = annDiv.value.totalCash;
         if (annDiv.value.freq) freq = annDiv.value.freq;
         if (annDiv.value.months) months = annDiv.value.months;
+        if (annDiv.value.isAnnualized) divNote = '年化推估配息 $' + div.toFixed(2) + '（近' + annDiv.value.count + '期累計 $' + annDiv.value.rawSum.toFixed(2) + '）';
+        else divNote = '年配息 $' + div.toFixed(2);
       }
 
       setNavPreset(fullName, par, inc, cap, mkt, div, aum, freq, months);
       if (gotLivePrice || gotLiveNav) {
         const aumNote = aum > 0 ? '、總市值 $' + fmtDec(aum, 1) + ' 億' : '';
-        msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + aumNote + '、' + freq + ' (' + months + ')、年配息 $' + div.toFixed(2) + (dateLabel ? ' (' + dateLabel + ')' : '');
+        msg.textContent = '✅ 已更新 ' + fullName + '：市價 $' + mkt.toFixed(2) + aumNote + '、' + freq + ' (' + months + ')、' + divNote + (dateLabel ? ' (' + dateLabel + ')' : '');
         msg.style.color = 'var(--emerald)';
       } else {
         msg.textContent = '✅ 已載入 ' + fullName + ' 基準結構（' + freq + '・' + months + '）。';
@@ -2526,20 +2541,36 @@
     }
   }
 
-  function computeNavMetrics(par, inc, cap, mkt, div) {
+  function getPayoutTypeForTicker(tickerStr) {
+    const raw = String(tickerStr || '').trim();
+    const mCode = raw.match(/\b(00\d{3,4}[A-Z]?|\d{4,6})\b/i);
+    if (mCode) {
+      const c = mCode[1].toUpperCase();
+      if (ETF_META_DB[c] && ETF_META_DB[c].payoutType) return ETF_META_DB[c].payoutType;
+    }
+    return 'standard';
+  }
+
+  function computeNavMetrics(par, inc, cap, mkt, div, tickerStr = '') {
     const totalNav = +(par + inc + cap).toFixed(4);
     const premPct = (totalNav > 0 && mkt > 0) ? ((mkt - totalNav) / totalNav) * 100 : 0;
     const pool = Math.max(0, inc) + Math.max(0, cap);
     const poolRatio = totalNav > 0 ? (pool / totalNav) * 100 : 0;
     const basePrice = mkt > 0 ? mkt : totalNav;
     const yld = (basePrice > 0 && div > 0) ? (div / basePrice) * 100 : 0;
-    const years = div > 0 ? (pool / div) : Infinity;
+    const payoutType = getPayoutTypeForTicker(tickerStr);
+    const isCoveredCall = payoutType === 'covered_call';
+    const years = isCoveredCall ? NaN : (div > 0 ? (pool / div) : Infinity);
     const incShareOfPool = pool > 0 ? (Math.max(0, inc) / pool) * 100 : 0;
 
     let statusLevel = 'green', statusShort = '🟢 雙引擎配息充足';
     let statusDesc = '收益平準金與資本損益平準金皆為正值，同時具備配發股息與資本利得資格，配息續航力穩健。';
 
-    if (div <= 0) {
+    if (isCoveredCall) {
+      statusLevel = 'purple';
+      statusShort = '🟣 選擇權權利金配息（非平準金）';
+      statusDesc = '本標的採「主動選股＋掩護性買權（Covered Call）」策略，依投信近期公告配息來源主要為賣出選擇權收取之權利金（收益平準金佔比 0%），並非仰賴平準金或單純股利。需留意：淨值若低於發行面額代表現股未實現損益為負，評估績效請務必觀察「含息總報酬」，避免賺了配息賠了價差。';
+    } else if (div <= 0) {
       if (totalNav < par) {
         statusLevel = 'amber'; statusShort = '🟡 累積型（淨值低於面額）';
         statusDesc = '不配息累積型標的目前淨值低於發行面額，適合評估長線趨勢與定期定額攤平成本。';
@@ -2557,7 +2588,7 @@
       statusLevel = 'amber'; statusShort = '🟡 偏重資本利得配息';
       statusDesc = '可分配資源主要來自資本損益平準金，若遇市場大幅回檔導致資本利得縮水，配息波動度會較高。';
     }
-    return { totalNav, premPct, pool, poolRatio, yld, years, incShareOfPool, statusLevel, statusShort, statusDesc };
+    return { totalNav, premPct, pool, poolRatio, yld, years, incShareOfPool, payoutType, isCoveredCall, statusLevel, statusShort, statusDesc };
   }
 
   function enrichTickerLabel(t) {
@@ -2592,6 +2623,10 @@
                 if (fixedPar <= 10 && fixedInc === 0.50) fixedInc = 0.25;
                 if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
               }
+              if (code === '00406A' && fixedInc === 0.25) {
+                fixedInc = 0.00;
+                if (it.mkt > 0) fixedCap = +(it.mkt - fixedPar - fixedInc).toFixed(2);
+              }
             }
             const isStaleAum = (code && it.aum === 480.0) || (code === '00406A' && it.aum === 85.0);
             const resolvedAum = (it.aum && it.aum > 0 && !isStaleAum) ? it.aum : inferDefaultAum(enrichedName);
@@ -2614,7 +2649,8 @@
     const freq = document.getElementById('navDivFreq').value || '季配';
     const months = document.getElementById('navDivMonths').value.trim();
 
-    const m = computeNavMetrics(par, inc, cap, mkt, div);
+    const curTickerRaw = document.getElementById('navTicker').value.trim();
+    const m = computeNavMetrics(par, inc, cap, mkt, div, curTickerRaw);
     const aumDisp = aum > 0 ? (' ｜ 總市值：$' + fmtDec(aum, 1) + ' 億') : '';
     document.getElementById('navTotalDisp').textContent = '合計淨值：$' + fmtDec(m.totalNav, 2) + aumDisp;
     document.getElementById('kpiNavVal').textContent = '$' + fmtDec(m.totalNav, 2);
@@ -2627,10 +2663,20 @@
     else { premEl.innerHTML = '<span class="badge badge-green">合理 (' + (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%)</span>'; premText = (m.premPct >= 0 ? '+' : '') + m.premPct.toFixed(2) + '%'; }
 
     document.getElementById('kpiNavPool').textContent = '$' + fmtDec(m.pool, 2);
-    document.getElementById('kpiNavPoolRatio').textContent = '佔淨值 ' + m.poolRatio.toFixed(1) + '%';
-    document.getElementById('kpiNavYears').textContent = isFinite(m.years) ? (m.years.toFixed(2) + ' 年') : '累積不配息';
+    document.getElementById('kpiNavPoolRatio').textContent = m.isCoveredCall ? '掩護性買權（配息主源為權利金）' : ('佔淨值 ' + m.poolRatio.toFixed(1) + '%');
+    document.getElementById('kpiNavYears').textContent = m.isCoveredCall ? '動態權利金' : (isFinite(m.years) ? (m.years.toFixed(2) + ' 年') : '累積不配息');
     document.getElementById('kpiNavYield').textContent = '殖利率 ' + m.yld.toFixed(2) + '%（' + freq + '）';
-    document.getElementById('kpiNavTaxFree').textContent = m.incShareOfPool.toFixed(1) + '%';
+    const tfLbl = document.getElementById('kpiNavTaxFreeLabel');
+    const tfSub = document.getElementById('kpiNavTaxFreeSub');
+    if (m.isCoveredCall) {
+      if (tfLbl) tfLbl.textContent = '配息來源屬性（官方公告）';
+      document.getElementById('kpiNavTaxFree').textContent = '權利金為主';
+      if (tfSub) tfSub.textContent = '近期收益平準金佔比 0%（非平準金）';
+    } else {
+      if (tfLbl) tfLbl.textContent = '收益平準金佔比 (節稅)';
+      document.getElementById('kpiNavTaxFree').textContent = m.incShareOfPool.toFixed(1) + '%';
+      if (tfSub) tfSub.textContent = '佔可分配資源比例';
+    }
 
     const posSum = Math.max(0.01, Math.max(0, par) + Math.max(0, inc) + Math.max(0, cap));
     const wPar = (Math.max(0, par) / posSum) * 100, wInc = (Math.max(0, inc) / posSum) * 100, wCap = (Math.max(0, cap) / posSum) * 100;
@@ -2642,17 +2688,17 @@
       '⬜ 基本面額：<strong>$' + fmtDec(par, 2) + '</strong> (' + wPar.toFixed(1) + '%) ｜ ' +
       '🟩 收益平準金：<strong>$' + fmtDec(inc, 2) + '</strong> (' + wInc.toFixed(1) + '%) ｜ ' +
       '🟦 資本損益平準金：<strong class="' + (cap >= 0 ? 'pos' : 'neg') + '">' + (cap >= 0 ? '$' : '-$') + fmtDec(Math.abs(cap), 2) + '</strong><br>' +
-      '📅 配息頻率：<strong>' + escapeHtml(freq) + '</strong> ｜ 除息月份：<strong>' + escapeHtml(months || '依投信公告') + '</strong>';
+      '📅 配息頻率：<strong>' + escapeHtml(freq) + '</strong> ｜ 除息月份：<strong>' + escapeHtml(months || '依投信公告') + '</strong>' +
+      (m.isCoveredCall ? '<br>🟣 <strong>策略特性：</strong>Covered Call 掩護性買權（配息主力為選擇權權利金，非收益平準金）' : '');
 
     const vBox = document.getElementById('navVerdictBox');
     const vTitle = document.getElementById('navVerdictTitle');
-    vBox.style.background = m.statusLevel === 'green' ? 'var(--emerald-bg)' : (m.statusLevel === 'amber' ? 'var(--amber-bg)' : 'var(--rose-bg)');
-    vBox.style.borderLeftColor = m.statusLevel === 'green' ? 'var(--emerald)' : (m.statusLevel === 'amber' ? 'var(--amber)' : 'var(--rose)');
+    vBox.style.background = m.statusLevel === 'purple' ? '#faf5ff' : (m.statusLevel === 'green' ? 'var(--emerald-bg)' : (m.statusLevel === 'amber' ? 'var(--amber-bg)' : 'var(--rose-bg)'));
+    vBox.style.borderLeftColor = m.statusLevel === 'purple' ? '#7e22ce' : (m.statusLevel === 'green' ? 'var(--emerald)' : (m.statusLevel === 'amber' ? 'var(--amber)' : 'var(--rose)'));
     vTitle.style.color = vBox.style.borderLeftColor;
     vTitle.textContent = m.statusShort;
     document.getElementById('navVerdictDesc').textContent = m.statusDesc;
 
-    const curTickerRaw = document.getElementById('navTicker').value.trim();
     latestNavSummary = escapeHtml(curTickerRaw || '未指定') + '｜折溢價 ' + escapeHtml(premText) + '｜' + escapeHtml(m.statusShort);
     syncChecklistContext();
 
@@ -2770,7 +2816,7 @@
     const list = getNavRecords();
     if (list.length === 0) { showToast('比較表目前無資料可匯出'); return; }
     const enriched = list.map(it => {
-      const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
+      const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div, it.ticker);
       return { it, m, basePrice: it.mkt > 0 ? it.mkt : m.totalNav };
     });
     const divPayers = enriched.filter(x => x.m.yld > 0);
@@ -2779,13 +2825,14 @@
     const headers = ['基金/ETF名稱', '配息頻率', '除息月份', '總市值(億元)', '市價', '單位淨值', '折溢價(%)', '基本面額', '收益平準金', '資本損益平準金', '可分配佔比(%)', '年配息', '預估殖利率(%)', '原始支應年數', '基準化支應年數', '配息結構判定'];
     const rows = [headers.join(',')];
     enriched.forEach(x => {
-      const stdYrs = (avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))).toFixed(2) : '-';
+      const stdYrs = (!x.m.isCoveredCall && avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))).toFixed(2) : (x.m.isCoveredCall ? '動態權利金' : '-');
+      const origYrs = x.m.isCoveredCall ? '動態權利金' : (isFinite(x.m.years) ? x.m.years.toFixed(2) : '累積');
       const cols = [
         csvCell(x.it.ticker), csvCell(x.it.freq || ''), csvCell(x.it.months || ''),
         (x.it.aum || 0).toFixed(1), x.it.mkt.toFixed(2), x.m.totalNav.toFixed(2),
         x.m.premPct.toFixed(2), x.it.par.toFixed(2), x.it.inc.toFixed(2), x.it.cap.toFixed(2),
         x.m.poolRatio.toFixed(1), x.it.div.toFixed(3), x.m.yld.toFixed(2),
-        isFinite(x.m.years) ? x.m.years.toFixed(2) : '累積', stdYrs, csvCell(x.m.statusShort)
+        origYrs, stdYrs, csvCell(x.m.statusShort)
       ];
       rows.push(cols.join(','));
     });
@@ -2832,7 +2879,7 @@
     const sortBy = document.getElementById('navSortSelect') ? document.getElementById('navSortSelect').value : 'default';
 
     const enriched = list.map((it, origIdx) => {
-      const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div);
+      const m = computeNavMetrics(it.par, it.inc, it.cap, it.mkt, it.div, it.ticker);
       return { it, origIdx, m, basePrice: it.mkt > 0 ? it.mkt : m.totalNav, aum: it.aum || 0 };
     });
 
@@ -2858,10 +2905,10 @@
     }
 
     enriched.forEach(x => {
-      x.stdYears = (avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))) : Infinity;
+      x.stdYears = (!x.m.isCoveredCall && avgYield > 0 && x.basePrice > 0) ? (x.m.pool / (x.basePrice * (avgYield / 100))) : NaN;
       x.yieldDiff = x.m.yld - avgYield;
     });
-    const rankedByStd = [...enriched].filter(x => isFinite(x.stdYears)).sort((a, b) => b.stdYears - a.stdYears);
+    const rankedByStd = [...enriched].filter(x => Number.isFinite(x.stdYears)).sort((a, b) => b.stdYears - a.stdYears);
     rankedByStd.forEach((x, rIdx) => { x.stdRank = rIdx + 1; });
 
     if (banner) {
@@ -2893,13 +2940,15 @@
       } else {
         tbody.innerHTML = visible.map(x => {
           const it = x.it, m = x.m, i = x.origIdx;
-          const badgeCls = m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red');
+          const badgeCls = m.statusLevel === 'purple' ? 'badge-purple' : (m.statusLevel === 'green' ? 'badge-green' : (m.statusLevel === 'amber' ? 'badge-amber' : 'badge-red'));
           const premCls = m.premPct > 1.0 ? 'neg' : (m.premPct < -0.5 ? 'pos' : '');
           const yieldDiffHtml = (m.yld > 0 && avgYield > 0)
             ? '<br><span style="font-size:11px; color:' + (x.yieldDiff >= 0 ? 'var(--emerald)' : '#64748b') + ';">較均 ' + (x.yieldDiff >= 0 ? '+' : '') + x.yieldDiff.toFixed(2) + '%</span>' : '';
 
-          let stdCellHtml = '<span style="color:#94a3b8;">-</span>';
-          if (isFinite(x.stdYears)) {
+          let stdCellHtml = m.isCoveredCall
+            ? '<span class="badge badge-purple" style="font-size:10.5px;">動態權利金</span><br><span style="font-size:10.5px; color:#64748b;">非靜態水庫</span>'
+            : '<span style="color:#94a3b8;">-</span>';
+          if (Number.isFinite(x.stdYears)) {
             const rankBadge = x.stdRank === 1
               ? ' <span class="badge badge-green" style="font-size:10.5px; padding:1px 6px;">#1 第1厚</span>'
               : (x.stdRank ? ' <span style="font-size:11px; color:#64748b;">#' + x.stdRank + '</span>' : '');
@@ -2907,6 +2956,7 @@
               '<br><span style="font-size:11px; color:#64748b;">按均 ' + avgYield.toFixed(2) + '% 算</span>';
           }
 
+          const yrsParen = m.isCoveredCall ? '權利金' : (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積');
           return '<tr>' +
             '<td><strong>' + escapeHtml(it.ticker) + '</strong></td>' +
             '<td style="text-align:center;">' + formatFreqBadge(it.freq, it.months) + '</td>' +
@@ -2917,7 +2967,7 @@
             '<td class="pos">$' + fmtDec(it.inc, 2) + '</td>' +
             '<td class="' + (it.cap >= 0 ? 'pos' : 'neg') + '">$' + fmtDec(it.cap, 2) + '</td>' +
             '<td><strong>' + m.poolRatio.toFixed(1) + '%</strong></td>' +
-            '<td><strong>' + m.yld.toFixed(2) + '%</strong> (' + (isFinite(m.years) ? m.years.toFixed(1) + '年' : '累積') + ')' + yieldDiffHtml + '</td>' +
+            '<td><strong>' + m.yld.toFixed(2) + '%</strong> (' + yrsParen + ')' + yieldDiffHtml + '</td>' +
             '<td>' + stdCellHtml + '</td>' +
             '<td style="text-align:left;"><span class="badge ' + badgeCls + '">' + escapeHtml(m.statusShort) + '</span></td>' +
             '<td style="text-align:center;"><button class="btn" style="padding:3px 7px; font-size:11px;" onclick="loadNavRecordToForm(' + i + ')">載入</button> <button class="btn" style="padding:3px 7px; font-size:11px; color:var(--rose);" onclick="removeNavRecord(' + i + ')">✕</button></td>' +
