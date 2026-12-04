@@ -604,6 +604,7 @@
             <option value="00981A 主動統一台股增長">
             <option value="00982A 主動群益台灣強棒">
             <option value="00985A 主動野村台灣50">
+            <option value="00998A 主動復華金融股息">
             <option value="00917 中信特選金融">
             <option value="00918 大華優利高填息30">
             <option value="00919 群益台灣精選高息">
@@ -2096,7 +2097,7 @@
     '2881': '富邦金', '2882': '國泰金', '2891': '中信金', '6147': '頎邦',
     '1537': '廣隆', '3005': '神基', '3213': '茂訊', '3416': '融程電', '2618': '長榮航',
     '00406A': '主動中信台灣收益', '00980A': '主動野村臺灣優選', '00981A': '主動統一台股增長',
-    '00982A': '主動群益台灣強棒', '00984A': '主動安聯台灣高息', '00985A': '主動野村台灣50',
+    '00982A': '主動群益台灣強棒', '00984A': '主動安聯台灣高息', '00985A': '主動野村台灣50', '00998A': '主動復華金融股息',
     '0050': '元大台灣50', '0051': '元大中型100', '0052': '富邦科技', '0053': '元大電子',
     '0055': '元大MSCI金融', '0056': '元大高股息', '006208': '富邦台50', '00679B': '元大美債20年',
     '00687B': '國泰20年美債', '00692': '富邦公司治理', '00701': '國泰股利精選30',
@@ -2163,6 +2164,7 @@
     '00982A':{ name: '00982A 主動群益台灣強棒', par: 10.00, inc: 0.25, cap: 1.75, mkt: 12.00, div: 0.72, aum: 180.0, freq: '季配', months: '2、5、8、11月' },
     '00984A':{ name: '00984A 主動安聯台灣高息', par: 10.00, inc: 0.25, cap: 1.61, mkt: 11.86, div: 1.32, aum: 165.0, freq: '季配', months: '1、4、7、10月' },
     '00985A':{ name: '00985A 主動野村台灣50', par: 10.00, inc: 0.15, cap: 1.35, mkt: 11.50, div: 0.45, aum: 95.0, freq: '半年配', months: '1、7月' },
+    '00998A':{ name: '00998A 主動復華金融股息', par: 10.00, inc: 0.25, cap: 5.84, mkt: 16.09, div: 0.83, aum: 62.4, freq: '季配', months: '3、6、9、12月' },
     '00917': { name: '00917 中信特選金融', par: 15.00, inc: 0.50, cap: 7.63, mkt: 23.13, div: 3.50, aum: 125.0, freq: '年配', months: '11月' },
     '00918': { name: '00918 大華優利高填息30', par: 15.00, inc: 1.15, cap: 14.03, mkt: 30.18, div: 4.19, aum: 620.0, freq: '季配', months: '3、6、9、12月' },
     '00919': { name: '00919 群益台灣精選高息', par: 15.00, inc: 1.45, cap: 12.27, mkt: 28.72, div: 3.42, aum: 2850.0, freq: '季配', months: '3、6、9、12月' },
@@ -2335,7 +2337,7 @@
         else if (aumThousand >= 0.5 && aumThousand <= 30000) estAum = +aumThousand.toFixed(1);
       }
       map[c] = {
-        name: String(item.b || '').trim(),
+        name: String(item.b || '').replace(/[\(（]本基金.*?[\)）]/g, '').trim(),
         mkt: Number.isFinite(mkt) && mkt > 0 ? mkt : null,
         nav: Number.isFinite(nav) && nav > 0 ? nav : null,
         aum: estAum
@@ -2346,6 +2348,29 @@
       twseEtfCache = { ts: Date.now(), map };
     }
     return map;
+  }
+
+  async function fetchFinMindIssuedShares(code) {
+    try {
+      const start14 = getPastDateStr(20);
+      const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockShareholding&data_id=' + encodeURIComponent(code) + '&start_date=' + start14;
+      const res = await fetchWithTimeout(url, 6500);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !Array.isArray(json.data) || json.data.length === 0) return null;
+      for (let i = json.data.length - 1; i >= 0; i--) {
+        const row = json.data[i];
+        const shares = Number(row.NumberOfSharesIssued);
+        if (Number.isFinite(shares) && shares > 0) {
+          const sName = String(row.stock_name || '').replace(/[\(（]本基金.*?[\)）]/g, '').trim();
+          if (sName && !SECURITY_NAME_CACHE[code]) SECURITY_NAME_CACHE[code] = sName;
+          return { shares, date: row.date || '', name: sName };
+        }
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 
   async function fetchFinMindAnnualDividend(code) {
@@ -2468,15 +2493,18 @@
     msg.style.color = 'var(--primary)';
 
     try {
-      const [nameRes, histRes, twseMap, annDiv] = await Promise.allSettled([
+      const [nameRes, histRes, twseMap, annDiv, shareRes] = await Promise.allSettled([
         fetchTaiwanSecurityName(code),
         fetchSingleStockHistory(code),
         fetchAllTwseEtfsMap(false),
-        fetchFinMindAnnualDividend(code)
+        fetchFinMindAnnualDividend(code),
+        fetchFinMindIssuedShares(code)
       ]);
 
       const etfRt = (twseMap.status === 'fulfilled' && twseMap.value) ? twseMap.value[code] : null;
+      const shareInfo = (shareRes.status === 'fulfilled' && shareRes.value) ? shareRes.value : null;
       let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+      if (shareInfo && shareInfo.name && !resolvedCn) resolvedCn = shareInfo.name;
       if (etfRt && etfRt.name) resolvedCn = etfRt.name;
       if (resolvedCn && !meta) fullName = code + ' ' + resolvedCn;
 
@@ -2489,6 +2517,10 @@
         if (etfRt.mkt) { mkt = etfRt.mkt; gotLivePrice = true; }
         if (etfRt.nav) { cap = +(etfRt.nav - par - inc).toFixed(2); gotLiveNav = true; }
         if (etfRt.aum) aum = etfRt.aum;
+      }
+      if (shareInfo && shareInfo.shares > 0 && mkt > 0) {
+        const calcAum = +((shareInfo.shares * mkt) / 1e8).toFixed(1);
+        if (calcAum >= 0.5 && calcAum <= 50000) aum = calcAum;
       }
       if (!meta && gotLivePrice) {
         const refinedPar = inferDefaultPar(code, mkt);
@@ -2963,14 +2995,17 @@
           if (meta) { item.par = meta.par; if (!item.aum || item.aum <= 0) item.aum = meta.aum; }
           else item.par = inferDefaultPar(code, item.mkt);
 
-          const [nameRes, histRes, annDiv] = await Promise.allSettled([
+          const [nameRes, histRes, annDiv, shareRes] = await Promise.allSettled([
             fetchTaiwanSecurityName(code),
             fetchSingleStockHistory(code),
-            fetchFinMindAnnualDividend(code)
+            fetchFinMindAnnualDividend(code),
+            fetchFinMindIssuedShares(code)
           ]);
 
           const etfRt = twseEtfMap[code] || null;
+          const shareInfo = (shareRes.status === 'fulfilled' && shareRes.value) ? shareRes.value : null;
           let resolvedCn = (nameRes.status === 'fulfilled' && nameRes.value) ? nameRes.value : null;
+          if (shareInfo && shareInfo.name && !resolvedCn) resolvedCn = shareInfo.name;
           if (etfRt && etfRt.name) resolvedCn = etfRt.name;
           if (resolvedCn) item.ticker = code + ' ' + resolvedCn;
 
@@ -2983,6 +3018,10 @@
             if (etfRt.mkt) { item.mkt = etfRt.mkt; gotLivePrice = true; }
             if (etfRt.nav) { item.cap = +(etfRt.nav - item.par - item.inc).toFixed(2); gotLiveNav = true; }
             if (etfRt.aum) item.aum = etfRt.aum;
+          }
+          if (shareInfo && shareInfo.shares > 0 && item.mkt > 0) {
+            const calcAum = +((shareInfo.shares * item.mkt) / 1e8).toFixed(1);
+            if (calcAum >= 0.5 && calcAum <= 50000) item.aum = calcAum;
           }
           if (!gotLiveNav && gotLivePrice) item.cap = +(item.mkt - item.par - item.inc).toFixed(2);
           if (annDiv.status === 'fulfilled' && annDiv.value) {
